@@ -52,6 +52,7 @@ pub enum RawEventAttrKind {
     WindowsEventLog(WindowsEventLogAttr),
     Journald(JournaldAttr),
     Auditd(AuditdAttr),
+    Arp(ArpAttr),
 }
 
 impl RawEventAttrKind {
@@ -134,6 +135,7 @@ impl RawEventAttrKind {
             RawEventKind::WindowsEventLog => handle_attr!(WindowsEventLogAttr, WindowsEventLog),
             RawEventKind::Journald => handle_attr!(JournaldAttr, Journald),
             RawEventKind::Auditd => handle_attr!(AuditdAttr, Auditd),
+            RawEventKind::Arp => handle_attr!(ArpAttr, Arp),
         };
         parse_result.map_err(|e| anyhow!("Unknown attribute name: {e}"))
     }
@@ -1701,6 +1703,32 @@ pub enum AuditdAttr {
     Records,
 }
 
+/// The attributes of an Arp raw event, one per field of
+/// [`review_protocol::types::raw_event::Arp`].
+#[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
+pub enum ArpAttr {
+    #[strum(serialize = "Start Time")]
+    StartTime,
+    #[strum(serialize = "Operation")]
+    Op,
+    #[strum(serialize = "Sender MAC")]
+    SenderMac,
+    #[strum(serialize = "Sender IP")]
+    SenderIp,
+    #[strum(serialize = "Target MAC")]
+    TargetMac,
+    #[strum(serialize = "Target IP")]
+    TargetIp,
+    #[strum(serialize = "VLAN")]
+    Vlan,
+    #[strum(serialize = "Ethernet Source MAC")]
+    EthSrcMac,
+    #[strum(serialize = "Ethernet Destination MAC")]
+    EthDstMac,
+    #[strum(serialize = "Gratuitous")]
+    Gratuitous,
+}
+
 #[cfg(test)]
 mod tests {
     use std::fmt::{Debug, Display};
@@ -1711,7 +1739,7 @@ mod tests {
     use super::*;
 
     const INVALID_ATTR_FIELD_NAME: &str = "invalid-attr-field";
-    const RAW_EVENT_KIND_COUNT: usize = 44;
+    const RAW_EVENT_KIND_COUNT: usize = 45;
     const HOST_HEADER_VARIANT: &str = "Endpoint";
     const HOST_HEADER_NAMES: [&str; 2] = ["Endpoint", "endpoint"];
 
@@ -1837,6 +1865,7 @@ mod tests {
             }
             RawEventKind::Journald => assert_attr_names_parse(kind, RawEventAttrKind::Journald),
             RawEventKind::Auditd => assert_attr_names_parse(kind, RawEventAttrKind::Auditd),
+            RawEventKind::Arp => assert_attr_names_parse(kind, RawEventAttrKind::Arp),
         }
     }
 
@@ -1956,6 +1985,18 @@ mod tests {
         ]);
         assert_display_names::<JournaldAttr>(&["Fields"]);
         assert_display_names::<AuditdAttr>(&["Serial", "Records"]);
+        assert_display_names::<ArpAttr>(&[
+            "Start Time",
+            "Operation",
+            "Sender MAC",
+            "Sender IP",
+            "Target MAC",
+            "Target IP",
+            "VLAN",
+            "Ethernet Source MAC",
+            "Ethernet Destination MAC",
+            "Gratuitous",
+        ]);
     }
 
     #[test]
@@ -1999,6 +2040,10 @@ mod tests {
             (RawEventKind::Journald, "Records"),
             (RawEventKind::Auditd, "Fields"),
             (RawEventKind::Conn, "Event Data"),
+            (RawEventKind::Arp, "Source IP"),
+            (RawEventKind::Arp, "ICMP Type"),
+            (RawEventKind::Icmp, "Sender MAC"),
+            (RawEventKind::MalformedDns, "Gratuitous"),
         ];
         for (kind, name) in rejected {
             assert!(
@@ -2016,6 +2061,23 @@ mod tests {
                 ProcessAccessAttr::GrantedAccess
             ))
         );
+        for (kind, expected) in [
+            (RawEventKind::Arp, RawEventAttrKind::Arp(ArpAttr::StartTime)),
+            (
+                RawEventKind::Icmp,
+                RawEventAttrKind::Icmp(IcmpAttr::StartTime),
+            ),
+            (
+                RawEventKind::MalformedDns,
+                RawEventAttrKind::MalformedDns(MalformedDnsAttr::StartTime),
+            ),
+        ] {
+            assert_eq!(
+                RawEventAttrKind::from_kind_and_attr_name(&kind, "Start Time").ok(),
+                Some(expected),
+                "{kind:?} parsed the shared Start Time name wrongly"
+            );
+        }
     }
 
     #[test]
@@ -2470,6 +2532,19 @@ mod tests {
             serial => Serial,
             records => Records;
             no_attr: endpoint
+        });
+
+        assert_fields!(Arp => ArpAttr {
+            start_time => StartTime,
+            op => Op,
+            sender_mac => SenderMac,
+            sender_ip => SenderIp,
+            target_mac => TargetMac,
+            target_ip => TargetIp,
+            vlan => Vlan,
+            eth_src_mac => EthSrcMac,
+            eth_dst_mac => EthDstMac,
+            gratuitous => Gratuitous,
         });
     }
 }
