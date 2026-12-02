@@ -47,6 +47,11 @@ pub enum RawEventAttrKind {
     FileDelete(FileDeleteAttr),
     ProcessTamper(ProcessTamperAttr),
     FileDeleteDetected(FileDeleteDetectedAttr),
+    SysmonServiceStateChange(SysmonServiceStateChangeAttr),
+    SysmonConfigChange(SysmonConfigChangeAttr),
+    SysmonError(SysmonErrorAttr),
+    Amsi(AmsiAttr),
+    Etw(EtwAttr),
     Netflow5(Netflow5Attr),
     Netflow9(Netflow9Attr),
     WindowsEventLog(WindowsEventLogAttr),
@@ -130,6 +135,15 @@ impl RawEventAttrKind {
             RawEventKind::FileDeleteDetected => {
                 handle_attr!(FileDeleteDetectedAttr, FileDeleteDetected)
             }
+            RawEventKind::SysmonServiceStateChange => {
+                handle_attr!(SysmonServiceStateChangeAttr, SysmonServiceStateChange)
+            }
+            RawEventKind::SysmonConfigChange => {
+                handle_attr!(SysmonConfigChangeAttr, SysmonConfigChange)
+            }
+            RawEventKind::SysmonError => handle_attr!(SysmonErrorAttr, SysmonError),
+            RawEventKind::Amsi => handle_attr!(AmsiAttr, Amsi),
+            RawEventKind::Etw => handle_attr!(EtwAttr, Etw),
             RawEventKind::Netflow5 => handle_attr!(Netflow5Attr, Netflow5),
             RawEventKind::Netflow9 => handle_attr!(Netflow9Attr, Netflow9),
             RawEventKind::WindowsEventLog => handle_attr!(WindowsEventLogAttr, WindowsEventLog),
@@ -1568,6 +1582,137 @@ pub enum FileDeleteDetectedAttr {
     IsExecutable,
 }
 
+/// The attributes of a `SysmonServiceStateChange` raw event, one per field of
+/// [`review_protocol::types::raw_event::SysmonServiceStateChange`] except the
+/// host header `endpoint`, which has no attribute.
+#[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
+pub enum SysmonServiceStateChangeAttr {
+    #[strum(serialize = "Agent Name")]
+    AgentName,
+    #[strum(serialize = "Agent ID")]
+    AgentId,
+    #[strum(serialize = "State")]
+    State,
+    #[strum(serialize = "Version")]
+    Version,
+    #[strum(serialize = "Schema Version")]
+    SchemaVersion,
+}
+
+/// The attributes of a `SysmonConfigChange` raw event, one per field of
+/// [`review_protocol::types::raw_event::SysmonConfigChange`] except the host
+/// header `endpoint`, which has no attribute.
+#[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
+pub enum SysmonConfigChangeAttr {
+    #[strum(serialize = "Agent Name")]
+    AgentName,
+    #[strum(serialize = "Agent ID")]
+    AgentId,
+    #[strum(serialize = "Configuration")]
+    Configuration,
+    #[strum(serialize = "Configuration File Hash")]
+    ConfigurationFileHash,
+}
+
+/// The attributes of a `SysmonError` raw event, one per field of
+/// [`review_protocol::types::raw_event::SysmonError`] except the host header
+/// `endpoint`, which has no attribute.
+#[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
+pub enum SysmonErrorAttr {
+    #[strum(serialize = "Agent Name")]
+    AgentName,
+    #[strum(serialize = "Agent ID")]
+    AgentId,
+    #[strum(serialize = "ID")]
+    Id,
+    #[strum(serialize = "Description")]
+    Description,
+}
+
+/// The attributes of an `Amsi` raw event, one per field of
+/// [`review_protocol::types::raw_event::Amsi`] except the host header
+/// `endpoint`, which has no attribute.
+///
+/// [`ContentText`](Self::ContentText) is read as unmodified text.
+/// [`ContentBytes`](Self::ContentBytes) is read as lowercase hex; empty bytes
+/// give an empty string. This enum computes no attribute values.
+#[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
+pub enum AmsiAttr {
+    #[strum(serialize = "App Name")]
+    AppName,
+    #[strum(serialize = "App Family")]
+    AppFamily,
+    #[strum(serialize = "Content Name")]
+    ContentName,
+    #[strum(serialize = "Session")]
+    Session,
+    #[strum(serialize = "Process ID")]
+    ProcessId,
+    #[strum(serialize = "Process Start Time")]
+    ProcessStartTime,
+    #[strum(serialize = "Process Image")]
+    ProcessImage,
+    #[strum(serialize = "User SID")]
+    UserSid,
+    #[strum(serialize = "Content State")]
+    ContentState,
+    #[strum(serialize = "Content Text")]
+    ContentText,
+    #[strum(serialize = "Content Bytes")]
+    ContentBytes,
+    #[strum(serialize = "Original Size")]
+    OriginalSize,
+    #[strum(serialize = "Truncated")]
+    Truncated,
+    #[strum(serialize = "Content SHA-256")]
+    ContentSha256,
+    #[strum(serialize = "Stored SHA-256")]
+    StoredSha256,
+    #[strum(serialize = "Suppressed Count")]
+    SuppressedCount,
+    #[strum(serialize = "Provider Dropped")]
+    ProviderDropped,
+}
+
+/// The attributes of an `Etw` raw event, one per field of
+/// [`review_protocol::types::raw_event::Etw`] except the host header
+/// `endpoint`, which has no attribute.
+///
+/// [`ProviderGuid`](Self::ProviderGuid) is read as a lowercase hyphenated GUID.
+/// [`Properties`](Self::Properties) is a single list attribute, not one
+/// attribute per property. Each [`review_protocol::types::raw_event::LogField`]
+/// is read as `name=value`, with text as is and bytes as lowercase hex.
+/// This enum computes no attribute values.
+#[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
+pub enum EtwAttr {
+    #[strum(serialize = "Provider")]
+    Provider,
+    #[strum(serialize = "Provider GUID")]
+    ProviderGuid,
+    #[strum(serialize = "Event ID")]
+    EventId,
+    #[strum(serialize = "Version")]
+    Version,
+    #[strum(serialize = "Level")]
+    Level,
+    #[strum(serialize = "Opcode")]
+    Opcode,
+    #[strum(serialize = "Task")]
+    Task,
+    #[strum(serialize = "Keywords")]
+    Keywords,
+    #[strum(serialize = "Process ID")]
+    ProcessId,
+    #[strum(serialize = "Thread ID")]
+    ThreadId,
+    #[strum(serialize = "Process Start Time")]
+    ProcessStartTime,
+    #[strum(serialize = "Process Image")]
+    ProcessImage,
+    #[strum(serialize = "Properties")]
+    Properties,
+}
+
 /// The attributes of a `Netflow5` raw event, one per field of
 /// [`review_protocol::types::raw_event::Netflow5`].
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -1739,7 +1884,7 @@ mod tests {
     use super::*;
 
     const INVALID_ATTR_FIELD_NAME: &str = "invalid-attr-field";
-    const RAW_EVENT_KIND_COUNT: usize = 45;
+    const RAW_EVENT_KIND_COUNT: usize = 50;
     const HOST_HEADER_VARIANT: &str = "Endpoint";
     const HOST_HEADER_NAMES: [&str; 2] = ["Endpoint", "endpoint"];
 
@@ -1858,6 +2003,17 @@ mod tests {
             RawEventKind::FileDeleteDetected => {
                 assert_attr_names_parse(kind, RawEventAttrKind::FileDeleteDetected)
             }
+            RawEventKind::SysmonServiceStateChange => {
+                assert_attr_names_parse(kind, RawEventAttrKind::SysmonServiceStateChange)
+            }
+            RawEventKind::SysmonConfigChange => {
+                assert_attr_names_parse(kind, RawEventAttrKind::SysmonConfigChange)
+            }
+            RawEventKind::SysmonError => {
+                assert_attr_names_parse(kind, RawEventAttrKind::SysmonError)
+            }
+            RawEventKind::Amsi => assert_attr_names_parse(kind, RawEventAttrKind::Amsi),
+            RawEventKind::Etw => assert_attr_names_parse(kind, RawEventAttrKind::Etw),
             RawEventKind::Netflow5 => assert_attr_names_parse(kind, RawEventAttrKind::Netflow5),
             RawEventKind::Netflow9 => assert_attr_names_parse(kind, RawEventAttrKind::Netflow9),
             RawEventKind::WindowsEventLog => {
@@ -1905,6 +2061,58 @@ mod tests {
     {
         let names: Vec<String> = A::iter().map(|attr| attr.to_string()).collect();
         assert_eq!(names, expected);
+    }
+
+    #[test]
+    fn sysmon_amsi_etw_attrs_have_exact_display_names() {
+        assert_display_names::<SysmonServiceStateChangeAttr>(&[
+            "Agent Name",
+            "Agent ID",
+            "State",
+            "Version",
+            "Schema Version",
+        ]);
+        assert_display_names::<SysmonConfigChangeAttr>(&[
+            "Agent Name",
+            "Agent ID",
+            "Configuration",
+            "Configuration File Hash",
+        ]);
+        assert_display_names::<SysmonErrorAttr>(&["Agent Name", "Agent ID", "ID", "Description"]);
+        assert_display_names::<AmsiAttr>(&[
+            "App Name",
+            "App Family",
+            "Content Name",
+            "Session",
+            "Process ID",
+            "Process Start Time",
+            "Process Image",
+            "User SID",
+            "Content State",
+            "Content Text",
+            "Content Bytes",
+            "Original Size",
+            "Truncated",
+            "Content SHA-256",
+            "Stored SHA-256",
+            "Suppressed Count",
+            "Provider Dropped",
+        ]);
+        assert_display_names::<EtwAttr>(&[
+            "Provider",
+            "Provider GUID",
+            "Event ID",
+            "Version",
+            "Level",
+            "Opcode",
+            "Task",
+            "Keywords",
+            "Process ID",
+            "Thread ID",
+            "Process Start Time",
+            "Process Image",
+            "Properties",
+        ]);
     }
 
     #[test]
@@ -2029,6 +2237,12 @@ mod tests {
         // A name of a new kind is rejected for an existing kind, and a name
         // of an existing kind absent from a new kind is rejected for it.
         let rejected = [
+            (RawEventKind::ProcessCreate, "Content Text"),
+            (RawEventKind::Amsi, "Command Line"),
+            (RawEventKind::Etw, "Channel"),
+            (RawEventKind::SysmonServiceStateChange, "Image"),
+            (RawEventKind::SysmonConfigChange, "Image"),
+            (RawEventKind::SysmonError, "Image"),
             (RawEventKind::ProcessCreate, "Granted Access"),
             (RawEventKind::ImageLoad, "Device"),
             (RawEventKind::ProcessAccess, "Command Line"),
@@ -2049,6 +2263,24 @@ mod tests {
             assert!(
                 RawEventAttrKind::from_kind_and_attr_name(&kind, name).is_err(),
                 "{kind:?} accepted {name:?}"
+            );
+        }
+        for (kind, name, expected) in [
+            (
+                RawEventKind::Etw,
+                "Event ID",
+                RawEventAttrKind::Etw(EtwAttr::EventId),
+            ),
+            (
+                RawEventKind::SysmonError,
+                "Agent Name",
+                RawEventAttrKind::SysmonError(SysmonErrorAttr::AgentName),
+            ),
+        ] {
+            assert_eq!(
+                RawEventAttrKind::from_kind_and_attr_name(&kind, name).ok(),
+                Some(expected),
+                "{kind:?} parsed the shared {name:?} name wrongly"
             );
         }
         assert_eq!(
@@ -2147,6 +2379,64 @@ mod tests {
     #[test]
     #[allow(clippy::too_many_lines)]
     fn new_attr_enums_match_body_fields() {
+        assert_fields!(SysmonServiceStateChange => SysmonServiceStateChangeAttr {
+            agent_name => AgentName,
+            agent_id => AgentId,
+            state => State,
+            version => Version,
+            schema_version => SchemaVersion;
+            no_attr: endpoint
+        });
+        assert_fields!(SysmonConfigChange => SysmonConfigChangeAttr {
+            agent_name => AgentName,
+            agent_id => AgentId,
+            configuration => Configuration,
+            configuration_file_hash => ConfigurationFileHash;
+            no_attr: endpoint
+        });
+        assert_fields!(SysmonError => SysmonErrorAttr {
+            agent_name => AgentName,
+            agent_id => AgentId,
+            id => Id,
+            description => Description;
+            no_attr: endpoint
+        });
+        assert_fields!(Amsi => AmsiAttr {
+            app_name => AppName,
+            app_family => AppFamily,
+            content_name => ContentName,
+            session => Session,
+            process_id => ProcessId,
+            process_start_time => ProcessStartTime,
+            process_image => ProcessImage,
+            user_sid => UserSid,
+            content_state => ContentState,
+            content_text => ContentText,
+            content_bytes => ContentBytes,
+            original_size => OriginalSize,
+            truncated => Truncated,
+            content_sha256 => ContentSha256,
+            stored_sha256 => StoredSha256,
+            suppressed_count => SuppressedCount,
+            provider_dropped => ProviderDropped;
+            no_attr: endpoint
+        });
+        assert_fields!(Etw => EtwAttr {
+            provider => Provider,
+            provider_guid => ProviderGuid,
+            event_id => EventId,
+            version => Version,
+            level => Level,
+            opcode => Opcode,
+            task => Task,
+            keywords => Keywords,
+            process_id => ProcessId,
+            thread_id => ThreadId,
+            process_start_time => ProcessStartTime,
+            process_image => ProcessImage,
+            properties => Properties;
+            no_attr: endpoint
+        });
         assert_fields!(MalformedDns => MalformedDnsAttr {
             orig_addr => SrcAddr,
             orig_port => SrcPort,
