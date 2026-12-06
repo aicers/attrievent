@@ -367,6 +367,8 @@ pub enum DnsAttr {
     RespL2Bytes,
     #[strum(serialize = "Query")]
     Query,
+    /// The values returned by [`Dns::answer_texts()`](review_protocol::types::raw_event::Dns::answer_texts),
+    /// one per answer-section record, in order, excluding authority and additional records.
     #[strum(serialize = "Answer")]
     Answer,
     #[strum(serialize = "Transaction ID")]
@@ -387,6 +389,8 @@ pub enum DnsAttr {
     RD,
     #[strum(serialize = "Recursion Available Flag")]
     RA,
+    /// The values returned by [`Dns::answer_ttls()`](review_protocol::types::raw_event::Dns::answer_ttls),
+    /// one per answer-section record, in order, excluding authority and additional records.
     #[strum(serialize = "Time to live")]
     Ttl,
 }
@@ -2061,6 +2065,34 @@ mod tests {
     {
         let names: Vec<String> = A::iter().map(|attr| attr.to_string()).collect();
         assert_eq!(names, expected);
+    }
+
+    #[test]
+    fn dns_attrs_have_exact_display_names() {
+        assert_display_names::<DnsAttr>(&[
+            "Source IP",
+            "Source Port",
+            "Destination IP",
+            "Destination Port",
+            "Protocol Number",
+            "Duration",
+            "Packets Sent",
+            "Packets Received",
+            "Layer 2 Bytes Sent",
+            "Layer 2 Bytes Received",
+            "Query",
+            "Answer",
+            "Transaction ID",
+            "Round-Trip Time",
+            "Query Class",
+            "Query Type",
+            "Response Code",
+            "Authoritative Answer Flag",
+            "Truncation Flag",
+            "Recursion Desired Flag",
+            "Recursion Available Flag",
+            "Time to live",
+        ]);
     }
 
     #[test]
