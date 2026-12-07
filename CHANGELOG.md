@@ -5,6 +5,12 @@ file is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and
 this project adheres to [Semantic
 Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.17.0](https://github.com/aicers/attrievent/compare/0.16.0...0.17.0) - 2026-12-07
+
+### Other
+
+- *(deps)* [**breaking**] move review-protocol to 0.45.0 ([#112](https://github.com/aicers/attrievent/pull/112))
+
 ## [0.16.0](https://github.com/aicers/attrievent/compare/0.15.0...0.16.0) - 2026-12-06
 
 ### Added
