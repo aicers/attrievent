@@ -58,6 +58,7 @@ pub enum RawEventAttrKind {
     Journald(JournaldAttr),
     Auditd(AuditdAttr),
     Arp(ArpAttr),
+    HostState(HostStateAttr),
 }
 
 impl RawEventAttrKind {
@@ -150,6 +151,7 @@ impl RawEventAttrKind {
             RawEventKind::Journald => handle_attr!(JournaldAttr, Journald),
             RawEventKind::Auditd => handle_attr!(AuditdAttr, Auditd),
             RawEventKind::Arp => handle_attr!(ArpAttr, Arp),
+            RawEventKind::HostState => handle_attr!(HostStateAttr, HostState),
         };
         parse_result.map_err(|e| anyhow!("Unknown attribute name: {e}"))
     }
@@ -1878,6 +1880,13 @@ pub enum ArpAttr {
     Gratuitous,
 }
 
+/// The empty attribute set for a host state change detection.
+///
+/// A host state is never emitted as a raw event target and has no
+/// `RawEventBody` variant, so triage policies have no attributes to test.
+#[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
+pub enum HostStateAttr {}
+
 #[cfg(test)]
 mod tests {
     use std::fmt::{Debug, Display};
@@ -1888,14 +1897,15 @@ mod tests {
     use super::*;
 
     const INVALID_ATTR_FIELD_NAME: &str = "invalid-attr-field";
-    const RAW_EVENT_KIND_COUNT: usize = 50;
+    const RAW_EVENT_KIND_COUNT: usize = 51;
     const HOST_HEADER_VARIANT: &str = "Endpoint";
     const HOST_HEADER_NAMES: [&str; 2] = ["Endpoint", "endpoint"];
 
     /// Asserts that every display name of `A` parses, for `kind`, to the
     /// matching variant wrapped by `wrap`, that the display names are
-    /// unique, that an unknown name is rejected, and that no variant stands
-    /// for the host header. Returns the display names.
+    /// unique (and empty only for `HostState`), that unknown and empty names
+    /// are rejected, and that no variant stands for the host header.
+    /// Returns the display names.
     fn assert_attr_names_parse<A>(
         kind: RawEventKind,
         wrap: fn(A) -> RawEventAttrKind,
@@ -1904,7 +1914,11 @@ mod tests {
         A: IntoEnumIterator + Display + Debug,
     {
         let mut names: Vec<String> = A::iter().map(|attr| attr.to_string()).collect();
-        assert!(!names.is_empty(), "{kind:?} has no attributes");
+        if kind == RawEventKind::HostState {
+            assert!(names.is_empty(), "HostState must have no attributes");
+        } else {
+            assert!(!names.is_empty(), "{kind:?} has no attributes");
+        }
         let count = names.len();
         names.sort_unstable();
         names.dedup();
@@ -1922,10 +1936,12 @@ mod tests {
             assert_eq!(parsed, wrap(attr), "{kind:?} parsed {name:?} wrongly");
         }
 
-        assert!(
-            RawEventAttrKind::from_kind_and_attr_name(&kind, INVALID_ATTR_FIELD_NAME).is_err(),
-            "{kind:?} accepted an unknown attribute name"
-        );
+        for name in [INVALID_ATTR_FIELD_NAME, ""] {
+            assert!(
+                RawEventAttrKind::from_kind_and_attr_name(&kind, name).is_err(),
+                "{kind:?} accepted an unknown attribute name {name:?}"
+            );
+        }
         for name in HOST_HEADER_NAMES {
             assert!(
                 RawEventAttrKind::from_kind_and_attr_name(&kind, name).is_err(),
@@ -2026,6 +2042,7 @@ mod tests {
             RawEventKind::Journald => assert_attr_names_parse(kind, RawEventAttrKind::Journald),
             RawEventKind::Auditd => assert_attr_names_parse(kind, RawEventAttrKind::Auditd),
             RawEventKind::Arp => assert_attr_names_parse(kind, RawEventAttrKind::Arp),
+            RawEventKind::HostState => assert_attr_names_parse(kind, RawEventAttrKind::HostState),
         }
     }
 
