@@ -59,6 +59,7 @@ pub enum RawEventAttrKind {
     Auditd(AuditdAttr),
     Arp(ArpAttr),
     HostState(HostStateAttr),
+    EndpointVerdict(EndpointVerdictAttr),
 }
 
 impl RawEventAttrKind {
@@ -152,6 +153,7 @@ impl RawEventAttrKind {
             RawEventKind::Auditd => handle_attr!(AuditdAttr, Auditd),
             RawEventKind::Arp => handle_attr!(ArpAttr, Arp),
             RawEventKind::HostState => handle_attr!(HostStateAttr, HostState),
+            RawEventKind::EndpointVerdict => handle_attr!(EndpointVerdictAttr, EndpointVerdict),
         };
         parse_result.map_err(|e| anyhow!("Unknown attribute name: {e}"))
     }
@@ -1887,6 +1889,333 @@ pub enum ArpAttr {
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
 pub enum HostStateAttr {}
 
+/// An attribute of a non-summary endpoint verdict, with rule metadata flattened.
+///
+/// The host header `endpoint` has no attribute. Neither do `minute` and `dropped`,
+/// which occur only on summary verdicts that never become detection events.
+#[derive(Debug, PartialEq, Display)]
+pub enum EndpointVerdictAttr {
+    /// The Verdict ID field.
+    #[strum(serialize = "Verdict ID")]
+    VerdictId,
+    /// The Reason field.
+    #[strum(serialize = "Reason")]
+    Reason,
+    /// The Pack SHA-256 field.
+    #[strum(serialize = "Pack SHA-256")]
+    PackSha256,
+    /// The Pack Version field.
+    #[strum(serialize = "Pack Version")]
+    PackVersion,
+    /// The Hog Revision field.
+    #[strum(serialize = "Hog Revision")]
+    HogRevision,
+    /// The Rule Source field.
+    #[strum(serialize = "Rule Source")]
+    RuleSource,
+    /// The Rule ID field.
+    #[strum(serialize = "Rule ID")]
+    RuleId,
+    /// The Rule Version field.
+    #[strum(serialize = "Rule Version")]
+    RuleVersion,
+    /// The Rule Title field.
+    #[strum(serialize = "Rule Title")]
+    RuleTitle,
+    /// The Rule Severity field.
+    #[strum(serialize = "Rule Severity")]
+    RuleSeverity,
+    /// The Rule Author field.
+    #[strum(serialize = "Rule Author")]
+    RuleAuthor,
+    /// The Rule License field.
+    #[strum(serialize = "Rule License")]
+    RuleLicense,
+    /// The Rule Techniques field.
+    #[strum(serialize = "Rule Techniques")]
+    RuleTechniques,
+    /// The Rule Tactics field.
+    #[strum(serialize = "Rule Tactics")]
+    RuleTactics,
+    /// The Matched Kind field.
+    #[strum(serialize = "Matched Kind")]
+    MatchedKind,
+    /// The Matched Fields field.
+    #[strum(serialize = "Matched Fields")]
+    MatchedFields,
+    /// The Value Truncated field.
+    #[strum(serialize = "Value Truncated")]
+    ValueTruncated,
+    /// The Dedup Key field.
+    #[strum(serialize = "Dedup Key")]
+    DedupKey,
+    /// The Process GUID field.
+    #[strum(serialize = "Process GUID")]
+    ProcessGuid,
+    /// The Parent Process GUID field.
+    #[strum(serialize = "Parent Process GUID")]
+    ParentProcessGuid,
+    /// The Image field.
+    #[strum(serialize = "Image")]
+    Image,
+    /// The Target Filename field.
+    #[strum(serialize = "Target Filename")]
+    TargetFilename,
+    /// The SHA-256 field.
+    #[strum(serialize = "SHA-256")]
+    Sha256,
+    /// The Event Record ID field.
+    #[strum(serialize = "Event Record ID")]
+    EventRecordId,
+    /// The Record Truncated field.
+    #[strum(serialize = "Record Truncated")]
+    RecordTruncated,
+    /// The Action field.
+    #[strum(serialize = "Action")]
+    Action,
+    /// An evidence field, read only when `record` carries the matching kind;
+    /// otherwise it reads nothing.
+    #[strum(to_string = "Record {0}")]
+    Record(EndpointVerdictRecordAttr),
+}
+
+impl EndpointVerdictAttr {
+    /// Returns every verdict attribute in field order, followed by nested kind order.
+    pub fn iter() -> impl Iterator<Item = Self> {
+        [
+            Self::VerdictId,
+            Self::Reason,
+            Self::PackSha256,
+            Self::PackVersion,
+            Self::HogRevision,
+            Self::RuleSource,
+            Self::RuleId,
+            Self::RuleVersion,
+            Self::RuleTitle,
+            Self::RuleSeverity,
+            Self::RuleAuthor,
+            Self::RuleLicense,
+            Self::RuleTechniques,
+            Self::RuleTactics,
+            Self::MatchedKind,
+            Self::MatchedFields,
+            Self::ValueTruncated,
+            Self::DedupKey,
+            Self::ProcessGuid,
+            Self::ParentProcessGuid,
+            Self::Image,
+            Self::TargetFilename,
+            Self::Sha256,
+            Self::EventRecordId,
+            Self::RecordTruncated,
+            Self::Action,
+        ]
+        .into_iter()
+        .chain(EndpointVerdictRecordAttr::iter().map(Self::Record))
+    }
+}
+
+impl FromStr for EndpointVerdictAttr {
+    type Err = strum::ParseError;
+
+    fn from_str(name: &str) -> std::result::Result<Self, Self::Err> {
+        match name {
+            "Verdict ID" => Ok(Self::VerdictId),
+            "Reason" => Ok(Self::Reason),
+            "Pack SHA-256" => Ok(Self::PackSha256),
+            "Pack Version" => Ok(Self::PackVersion),
+            "Hog Revision" => Ok(Self::HogRevision),
+            "Rule Source" => Ok(Self::RuleSource),
+            "Rule ID" => Ok(Self::RuleId),
+            "Rule Version" => Ok(Self::RuleVersion),
+            "Rule Title" => Ok(Self::RuleTitle),
+            "Rule Severity" => Ok(Self::RuleSeverity),
+            "Rule Author" => Ok(Self::RuleAuthor),
+            "Rule License" => Ok(Self::RuleLicense),
+            "Rule Techniques" => Ok(Self::RuleTechniques),
+            "Rule Tactics" => Ok(Self::RuleTactics),
+            "Matched Kind" => Ok(Self::MatchedKind),
+            "Matched Fields" => Ok(Self::MatchedFields),
+            "Value Truncated" => Ok(Self::ValueTruncated),
+            "Dedup Key" => Ok(Self::DedupKey),
+            "Process GUID" => Ok(Self::ProcessGuid),
+            "Parent Process GUID" => Ok(Self::ParentProcessGuid),
+            "Image" => Ok(Self::Image),
+            "Target Filename" => Ok(Self::TargetFilename),
+            "SHA-256" => Ok(Self::Sha256),
+            "Event Record ID" => Ok(Self::EventRecordId),
+            "Record Truncated" => Ok(Self::RecordTruncated),
+            "Action" => Ok(Self::Action),
+            _ => name
+                .strip_prefix("Record ")
+                .ok_or(strum::ParseError::VariantNotFound)?
+                .parse()
+                .map(Self::Record),
+        }
+    }
+}
+
+/// An evidence record attribute reusing its kind's existing attribute enum.
+///
+/// Consumers read the inner field only when the verdict carries a `record` of
+/// that kind, and read nothing otherwise.
+#[derive(Debug, PartialEq, Display)]
+pub enum EndpointVerdictRecordAttr {
+    /// A `ProcessCreate` evidence attribute.
+    #[strum(to_string = "ProcessCreate: {0}")]
+    ProcessCreate(ProcessCreateAttr),
+    /// A `FileCreateTime` evidence attribute.
+    #[strum(to_string = "FileCreateTime: {0}")]
+    FileCreateTime(FileCreateTimeAttr),
+    /// A `NetworkConnect` evidence attribute.
+    #[strum(to_string = "NetworkConnect: {0}")]
+    NetworkConnect(NetworkConnectAttr),
+    /// A `ProcessTerminate` evidence attribute.
+    #[strum(to_string = "ProcessTerminate: {0}")]
+    ProcessTerminate(ProcessTerminateAttr),
+    /// A `DriverLoad` evidence attribute.
+    #[strum(to_string = "DriverLoad: {0}")]
+    DriverLoad(DriverLoadAttr),
+    /// A `ImageLoad` evidence attribute.
+    #[strum(to_string = "ImageLoad: {0}")]
+    ImageLoad(ImageLoadAttr),
+    /// A `CreateRemoteThread` evidence attribute.
+    #[strum(to_string = "CreateRemoteThread: {0}")]
+    CreateRemoteThread(CreateRemoteThreadAttr),
+    /// A `RawAccessRead` evidence attribute.
+    #[strum(to_string = "RawAccessRead: {0}")]
+    RawAccessRead(RawAccessReadAttr),
+    /// A `ProcessAccess` evidence attribute.
+    #[strum(to_string = "ProcessAccess: {0}")]
+    ProcessAccess(ProcessAccessAttr),
+    /// A `FileCreate` evidence attribute.
+    #[strum(to_string = "FileCreate: {0}")]
+    FileCreate(FileCreateAttr),
+    /// A `RegistryObjectAddDel` evidence attribute.
+    #[strum(to_string = "RegistryObjectAddDel: {0}")]
+    RegistryObjectAddDel(RegistryObjectAddDelAttr),
+    /// A `RegistryValueSet` evidence attribute.
+    #[strum(to_string = "RegistryValueSet: {0}")]
+    RegistryValueSet(RegistryValueSetAttr),
+    /// A `RegistryKeyRename` evidence attribute.
+    #[strum(to_string = "RegistryKeyRename: {0}")]
+    RegistryKeyRename(RegistryKeyRenameAttr),
+    /// A `FileCreateStreamHash` evidence attribute.
+    #[strum(to_string = "FileCreateStreamHash: {0}")]
+    FileCreateStreamHash(FileCreateStreamHashAttr),
+    /// A `PipeEvent` evidence attribute.
+    #[strum(to_string = "PipeEvent: {0}")]
+    PipeEvent(PipeEventAttr),
+    /// A `DnsQuery` evidence attribute.
+    #[strum(to_string = "DnsQuery: {0}")]
+    DnsQuery(DnsQueryAttr),
+    /// A `FileDelete` evidence attribute.
+    #[strum(to_string = "FileDelete: {0}")]
+    FileDelete(FileDeleteAttr),
+    /// A `ProcessTamper` evidence attribute.
+    #[strum(to_string = "ProcessTamper: {0}")]
+    ProcessTamper(ProcessTamperAttr),
+    /// A `FileDeleteDetected` evidence attribute.
+    #[strum(to_string = "FileDeleteDetected: {0}")]
+    FileDeleteDetected(FileDeleteDetectedAttr),
+    /// A `SysmonServiceStateChange` evidence attribute.
+    #[strum(to_string = "SysmonServiceStateChange: {0}")]
+    SysmonServiceStateChange(SysmonServiceStateChangeAttr),
+    /// A `SysmonConfigChange` evidence attribute.
+    #[strum(to_string = "SysmonConfigChange: {0}")]
+    SysmonConfigChange(SysmonConfigChangeAttr),
+    /// A `SysmonError` evidence attribute.
+    #[strum(to_string = "SysmonError: {0}")]
+    SysmonError(SysmonErrorAttr),
+    /// A `WindowsEventLog` evidence attribute.
+    #[strum(to_string = "WindowsEventLog: {0}")]
+    WindowsEventLog(WindowsEventLogAttr),
+    /// A `Journald` evidence attribute.
+    #[strum(to_string = "Journald: {0}")]
+    Journald(JournaldAttr),
+    /// An `Auditd` evidence attribute.
+    #[strum(to_string = "Auditd: {0}")]
+    Auditd(AuditdAttr),
+    /// An `Amsi` evidence attribute.
+    #[strum(to_string = "Amsi: {0}")]
+    Amsi(AmsiAttr),
+}
+
+impl EndpointVerdictRecordAttr {
+    /// Returns every inner attribute in record variant order and inner attribute order.
+    pub fn iter() -> impl Iterator<Item = Self> {
+        use strum::IntoEnumIterator;
+
+        let mut attrs = Vec::new();
+        attrs.extend(ProcessCreateAttr::iter().map(Self::ProcessCreate));
+        attrs.extend(FileCreateTimeAttr::iter().map(Self::FileCreateTime));
+        attrs.extend(NetworkConnectAttr::iter().map(Self::NetworkConnect));
+        attrs.extend(ProcessTerminateAttr::iter().map(Self::ProcessTerminate));
+        attrs.extend(DriverLoadAttr::iter().map(Self::DriverLoad));
+        attrs.extend(ImageLoadAttr::iter().map(Self::ImageLoad));
+        attrs.extend(CreateRemoteThreadAttr::iter().map(Self::CreateRemoteThread));
+        attrs.extend(RawAccessReadAttr::iter().map(Self::RawAccessRead));
+        attrs.extend(ProcessAccessAttr::iter().map(Self::ProcessAccess));
+        attrs.extend(FileCreateAttr::iter().map(Self::FileCreate));
+        attrs.extend(RegistryObjectAddDelAttr::iter().map(Self::RegistryObjectAddDel));
+        attrs.extend(RegistryValueSetAttr::iter().map(Self::RegistryValueSet));
+        attrs.extend(RegistryKeyRenameAttr::iter().map(Self::RegistryKeyRename));
+        attrs.extend(FileCreateStreamHashAttr::iter().map(Self::FileCreateStreamHash));
+        attrs.extend(PipeEventAttr::iter().map(Self::PipeEvent));
+        attrs.extend(DnsQueryAttr::iter().map(Self::DnsQuery));
+        attrs.extend(FileDeleteAttr::iter().map(Self::FileDelete));
+        attrs.extend(ProcessTamperAttr::iter().map(Self::ProcessTamper));
+        attrs.extend(FileDeleteDetectedAttr::iter().map(Self::FileDeleteDetected));
+        attrs.extend(SysmonServiceStateChangeAttr::iter().map(Self::SysmonServiceStateChange));
+        attrs.extend(SysmonConfigChangeAttr::iter().map(Self::SysmonConfigChange));
+        attrs.extend(SysmonErrorAttr::iter().map(Self::SysmonError));
+        attrs.extend(WindowsEventLogAttr::iter().map(Self::WindowsEventLog));
+        attrs.extend(JournaldAttr::iter().map(Self::Journald));
+        attrs.extend(AuditdAttr::iter().map(Self::Auditd));
+        attrs.extend(AmsiAttr::iter().map(Self::Amsi));
+        attrs.into_iter()
+    }
+}
+
+impl FromStr for EndpointVerdictRecordAttr {
+    type Err = strum::ParseError;
+
+    fn from_str(name: &str) -> std::result::Result<Self, Self::Err> {
+        let (kind, attr) = name
+            .split_once(": ")
+            .ok_or(strum::ParseError::VariantNotFound)?;
+        match kind {
+            "ProcessCreate" => attr.parse().map(Self::ProcessCreate),
+            "FileCreateTime" => attr.parse().map(Self::FileCreateTime),
+            "NetworkConnect" => attr.parse().map(Self::NetworkConnect),
+            "ProcessTerminate" => attr.parse().map(Self::ProcessTerminate),
+            "DriverLoad" => attr.parse().map(Self::DriverLoad),
+            "ImageLoad" => attr.parse().map(Self::ImageLoad),
+            "CreateRemoteThread" => attr.parse().map(Self::CreateRemoteThread),
+            "RawAccessRead" => attr.parse().map(Self::RawAccessRead),
+            "ProcessAccess" => attr.parse().map(Self::ProcessAccess),
+            "FileCreate" => attr.parse().map(Self::FileCreate),
+            "RegistryObjectAddDel" => attr.parse().map(Self::RegistryObjectAddDel),
+            "RegistryValueSet" => attr.parse().map(Self::RegistryValueSet),
+            "RegistryKeyRename" => attr.parse().map(Self::RegistryKeyRename),
+            "FileCreateStreamHash" => attr.parse().map(Self::FileCreateStreamHash),
+            "PipeEvent" => attr.parse().map(Self::PipeEvent),
+            "DnsQuery" => attr.parse().map(Self::DnsQuery),
+            "FileDelete" => attr.parse().map(Self::FileDelete),
+            "ProcessTamper" => attr.parse().map(Self::ProcessTamper),
+            "FileDeleteDetected" => attr.parse().map(Self::FileDeleteDetected),
+            "SysmonServiceStateChange" => attr.parse().map(Self::SysmonServiceStateChange),
+            "SysmonConfigChange" => attr.parse().map(Self::SysmonConfigChange),
+            "SysmonError" => attr.parse().map(Self::SysmonError),
+            "WindowsEventLog" => attr.parse().map(Self::WindowsEventLog),
+            "Journald" => attr.parse().map(Self::Journald),
+            "Auditd" => attr.parse().map(Self::Auditd),
+            "Amsi" => attr.parse().map(Self::Amsi),
+            _ => Err(strum::ParseError::VariantNotFound),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::fmt::{Debug, Display};
@@ -1897,9 +2226,312 @@ mod tests {
     use super::*;
 
     const INVALID_ATTR_FIELD_NAME: &str = "invalid-attr-field";
-    const RAW_EVENT_KIND_COUNT: usize = 51;
+    const RAW_EVENT_KIND_COUNT: usize = 52;
     const HOST_HEADER_VARIANT: &str = "Endpoint";
     const HOST_HEADER_NAMES: [&str; 2] = ["Endpoint", "endpoint"];
+
+    #[test]
+    fn endpoint_verdict_fields_match_protocol() {
+        // No `..`: upstream field additions and removals must be accounted for.
+        let _ = |body: &raw_event::EndpointVerdict| {
+            let raw_event::EndpointVerdict {
+                verdict_id: _,
+                reason: _,
+                pack_sha256: _,
+                pack_version: _,
+                hog_revision: _,
+                matched_kind: _,
+                matched_fields: _,
+                value_truncated: _,
+                dedup_key: _,
+                process_guid: _,
+                parent_process_guid: _,
+                image: _,
+                target_filename: _,
+                sha256: _,
+                event_record_id: _,
+                record_truncated: _,
+                action: _,
+                rule: _,
+                record: _,
+                endpoint: _,
+                minute: _,
+                dropped: _,
+            } = body;
+        };
+        let _ = |rule: &raw_event::EndpointVerdictRule| {
+            let raw_event::EndpointVerdictRule {
+                source: _,
+                source_rule_id: _,
+                source_version: _,
+                title: _,
+                severity: _,
+                author: _,
+                license: _,
+                techniques: _,
+                tactics: _,
+            } = rule;
+        };
+        let expected = [
+            (EndpointVerdictAttr::VerdictId, "Verdict ID"),
+            (EndpointVerdictAttr::Reason, "Reason"),
+            (EndpointVerdictAttr::PackSha256, "Pack SHA-256"),
+            (EndpointVerdictAttr::PackVersion, "Pack Version"),
+            (EndpointVerdictAttr::HogRevision, "Hog Revision"),
+            (EndpointVerdictAttr::RuleSource, "Rule Source"),
+            (EndpointVerdictAttr::RuleId, "Rule ID"),
+            (EndpointVerdictAttr::RuleVersion, "Rule Version"),
+            (EndpointVerdictAttr::RuleTitle, "Rule Title"),
+            (EndpointVerdictAttr::RuleSeverity, "Rule Severity"),
+            (EndpointVerdictAttr::RuleAuthor, "Rule Author"),
+            (EndpointVerdictAttr::RuleLicense, "Rule License"),
+            (EndpointVerdictAttr::RuleTechniques, "Rule Techniques"),
+            (EndpointVerdictAttr::RuleTactics, "Rule Tactics"),
+            (EndpointVerdictAttr::MatchedKind, "Matched Kind"),
+            (EndpointVerdictAttr::MatchedFields, "Matched Fields"),
+            (EndpointVerdictAttr::ValueTruncated, "Value Truncated"),
+            (EndpointVerdictAttr::DedupKey, "Dedup Key"),
+            (EndpointVerdictAttr::ProcessGuid, "Process GUID"),
+            (
+                EndpointVerdictAttr::ParentProcessGuid,
+                "Parent Process GUID",
+            ),
+            (EndpointVerdictAttr::Image, "Image"),
+            (EndpointVerdictAttr::TargetFilename, "Target Filename"),
+            (EndpointVerdictAttr::Sha256, "SHA-256"),
+            (EndpointVerdictAttr::EventRecordId, "Event Record ID"),
+            (EndpointVerdictAttr::RecordTruncated, "Record Truncated"),
+            (EndpointVerdictAttr::Action, "Action"),
+        ];
+        let mut attrs = EndpointVerdictAttr::iter();
+        for (attr, name) in expected {
+            assert_eq!(attr.to_string(), name);
+            assert_eq!(attrs.next(), Some(attr));
+        }
+        assert!(attrs.all(|attr| matches!(attr, EndpointVerdictAttr::Record(_))));
+    }
+
+    #[test]
+    #[allow(clippy::too_many_lines)]
+    fn endpoint_verdict_nested_attributes_match_protocol() {
+        // Both exhaustive matches must change if either record enum changes.
+        let _ = |record: &raw_event::EndpointVerdictRecord| match record {
+            raw_event::EndpointVerdictRecord::ProcessCreate(_) => "ProcessCreate",
+            raw_event::EndpointVerdictRecord::FileCreateTime(_) => "FileCreateTime",
+            raw_event::EndpointVerdictRecord::NetworkConnect(_) => "NetworkConnect",
+            raw_event::EndpointVerdictRecord::ProcessTerminate(_) => "ProcessTerminate",
+            raw_event::EndpointVerdictRecord::DriverLoad(_) => "DriverLoad",
+            raw_event::EndpointVerdictRecord::ImageLoad(_) => "ImageLoad",
+            raw_event::EndpointVerdictRecord::CreateRemoteThread(_) => "CreateRemoteThread",
+            raw_event::EndpointVerdictRecord::RawAccessRead(_) => "RawAccessRead",
+            raw_event::EndpointVerdictRecord::ProcessAccess(_) => "ProcessAccess",
+            raw_event::EndpointVerdictRecord::FileCreate(_) => "FileCreate",
+            raw_event::EndpointVerdictRecord::RegistryObjectAddDel(_) => "RegistryObjectAddDel",
+            raw_event::EndpointVerdictRecord::RegistryValueSet(_) => "RegistryValueSet",
+            raw_event::EndpointVerdictRecord::RegistryKeyRename(_) => "RegistryKeyRename",
+            raw_event::EndpointVerdictRecord::FileCreateStreamHash(_) => "FileCreateStreamHash",
+            raw_event::EndpointVerdictRecord::PipeEvent(_) => "PipeEvent",
+            raw_event::EndpointVerdictRecord::DnsQuery(_) => "DnsQuery",
+            raw_event::EndpointVerdictRecord::FileDelete(_) => "FileDelete",
+            raw_event::EndpointVerdictRecord::ProcessTamper(_) => "ProcessTamper",
+            raw_event::EndpointVerdictRecord::FileDeleteDetected(_) => "FileDeleteDetected",
+            raw_event::EndpointVerdictRecord::SysmonServiceStateChange(_) => {
+                "SysmonServiceStateChange"
+            }
+            raw_event::EndpointVerdictRecord::SysmonConfigChange(_) => "SysmonConfigChange",
+            raw_event::EndpointVerdictRecord::SysmonError(_) => "SysmonError",
+            raw_event::EndpointVerdictRecord::WindowsEventLog(_) => "WindowsEventLog",
+            raw_event::EndpointVerdictRecord::Journald(_) => "Journald",
+            raw_event::EndpointVerdictRecord::Auditd(_) => "Auditd",
+            raw_event::EndpointVerdictRecord::Amsi(_) => "Amsi",
+        };
+        let kind_name = |attr: &EndpointVerdictRecordAttr| match attr {
+            EndpointVerdictRecordAttr::ProcessCreate(_) => "ProcessCreate",
+            EndpointVerdictRecordAttr::FileCreateTime(_) => "FileCreateTime",
+            EndpointVerdictRecordAttr::NetworkConnect(_) => "NetworkConnect",
+            EndpointVerdictRecordAttr::ProcessTerminate(_) => "ProcessTerminate",
+            EndpointVerdictRecordAttr::DriverLoad(_) => "DriverLoad",
+            EndpointVerdictRecordAttr::ImageLoad(_) => "ImageLoad",
+            EndpointVerdictRecordAttr::CreateRemoteThread(_) => "CreateRemoteThread",
+            EndpointVerdictRecordAttr::RawAccessRead(_) => "RawAccessRead",
+            EndpointVerdictRecordAttr::ProcessAccess(_) => "ProcessAccess",
+            EndpointVerdictRecordAttr::FileCreate(_) => "FileCreate",
+            EndpointVerdictRecordAttr::RegistryObjectAddDel(_) => "RegistryObjectAddDel",
+            EndpointVerdictRecordAttr::RegistryValueSet(_) => "RegistryValueSet",
+            EndpointVerdictRecordAttr::RegistryKeyRename(_) => "RegistryKeyRename",
+            EndpointVerdictRecordAttr::FileCreateStreamHash(_) => "FileCreateStreamHash",
+            EndpointVerdictRecordAttr::PipeEvent(_) => "PipeEvent",
+            EndpointVerdictRecordAttr::DnsQuery(_) => "DnsQuery",
+            EndpointVerdictRecordAttr::FileDelete(_) => "FileDelete",
+            EndpointVerdictRecordAttr::ProcessTamper(_) => "ProcessTamper",
+            EndpointVerdictRecordAttr::FileDeleteDetected(_) => "FileDeleteDetected",
+            EndpointVerdictRecordAttr::SysmonServiceStateChange(_) => "SysmonServiceStateChange",
+            EndpointVerdictRecordAttr::SysmonConfigChange(_) => "SysmonConfigChange",
+            EndpointVerdictRecordAttr::SysmonError(_) => "SysmonError",
+            EndpointVerdictRecordAttr::WindowsEventLog(_) => "WindowsEventLog",
+            EndpointVerdictRecordAttr::Journald(_) => "Journald",
+            EndpointVerdictRecordAttr::Auditd(_) => "Auditd",
+            EndpointVerdictRecordAttr::Amsi(_) => "Amsi",
+        };
+        let mut expected = Vec::new();
+        macro_rules! check_nested {
+            ($kind:ident, $attr:ident, $sample:ident, $name:literal) => {
+                for attr in $attr::iter() {
+                    let name = format!("Record {}: {attr}", stringify!($kind));
+                    let nested = EndpointVerdictRecordAttr::$kind(attr);
+                    assert_eq!(kind_name(&nested), stringify!($kind));
+                    assert_eq!(nested.to_string(), name.strip_prefix("Record ").unwrap());
+                    assert_eq!(
+                        RawEventAttrKind::from_kind_and_attr_name(
+                            &RawEventKind::EndpointVerdict,
+                            &name
+                        )
+                        .unwrap(),
+                        RawEventAttrKind::EndpointVerdict(EndpointVerdictAttr::Record(nested))
+                    );
+                    expected.push(name);
+                }
+                assert_eq!(
+                    EndpointVerdictAttr::Record(EndpointVerdictRecordAttr::$kind($attr::$sample))
+                        .to_string(),
+                    concat!("Record ", stringify!($kind), ": ", $name)
+                );
+            };
+        }
+        check_nested!(ProcessCreate, ProcessCreateAttr, AgentName, "Agent Name");
+        check_nested!(FileCreateTime, FileCreateTimeAttr, AgentName, "Agent Name");
+        check_nested!(NetworkConnect, NetworkConnectAttr, AgentName, "Agent Name");
+        check_nested!(
+            ProcessTerminate,
+            ProcessTerminateAttr,
+            AgentName,
+            "Agent Name"
+        );
+        check_nested!(DriverLoad, DriverLoadAttr, AgentName, "Agent Name");
+        check_nested!(ImageLoad, ImageLoadAttr, AgentName, "Agent Name");
+        check_nested!(
+            CreateRemoteThread,
+            CreateRemoteThreadAttr,
+            AgentName,
+            "Agent Name"
+        );
+        check_nested!(RawAccessRead, RawAccessReadAttr, AgentName, "Agent Name");
+        check_nested!(ProcessAccess, ProcessAccessAttr, AgentName, "Agent Name");
+        check_nested!(FileCreate, FileCreateAttr, AgentName, "Agent Name");
+        check_nested!(
+            RegistryObjectAddDel,
+            RegistryObjectAddDelAttr,
+            AgentName,
+            "Agent Name"
+        );
+        check_nested!(
+            RegistryValueSet,
+            RegistryValueSetAttr,
+            AgentName,
+            "Agent Name"
+        );
+        check_nested!(
+            RegistryKeyRename,
+            RegistryKeyRenameAttr,
+            AgentName,
+            "Agent Name"
+        );
+        check_nested!(
+            FileCreateStreamHash,
+            FileCreateStreamHashAttr,
+            AgentName,
+            "Agent Name"
+        );
+        check_nested!(PipeEvent, PipeEventAttr, AgentName, "Agent Name");
+        check_nested!(DnsQuery, DnsQueryAttr, AgentName, "Agent Name");
+        check_nested!(FileDelete, FileDeleteAttr, AgentName, "Agent Name");
+        check_nested!(ProcessTamper, ProcessTamperAttr, AgentName, "Agent Name");
+        check_nested!(
+            FileDeleteDetected,
+            FileDeleteDetectedAttr,
+            AgentName,
+            "Agent Name"
+        );
+        check_nested!(
+            SysmonServiceStateChange,
+            SysmonServiceStateChangeAttr,
+            AgentName,
+            "Agent Name"
+        );
+        check_nested!(
+            SysmonConfigChange,
+            SysmonConfigChangeAttr,
+            AgentName,
+            "Agent Name"
+        );
+        check_nested!(SysmonError, SysmonErrorAttr, AgentName, "Agent Name");
+        check_nested!(WindowsEventLog, WindowsEventLogAttr, Channel, "Channel");
+        check_nested!(Journald, JournaldAttr, Fields, "Fields");
+        check_nested!(Auditd, AuditdAttr, Serial, "Serial");
+        check_nested!(Amsi, AmsiAttr, AppName, "App Name");
+        let actual: Vec<String> = EndpointVerdictRecordAttr::iter()
+            .map(|attr| format!("Record {attr}"))
+            .collect();
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn endpoint_verdict_rejects_invalid_names() {
+        for name in [
+            "",
+            "unknown",
+            "Endpoint",
+            "endpoint",
+            "Minute",
+            "Dropped",
+            "Record Conn: Duration",
+            "Record Etw: Provider",
+            "Record EndpointVerdict: Reason",
+            "Record ProcessCreate: unknown",
+            "Record ProcessCreate: Endpoint",
+            "Record ProcessCreate: endpoint",
+            "Record Amsi: Image",
+            "rule ID",
+            "Rule Id",
+            "Rule  ID",
+            " Rule ID",
+            "Rule ID ",
+            "record ProcessCreate: Image",
+            "Record processCreate: Image",
+            "Record ProcessCreate: image",
+            "Record ProcessCreate:Image",
+            "Record ProcessCreate:  Image",
+            "Record  ProcessCreate: Image",
+        ] {
+            let error =
+                RawEventAttrKind::from_kind_and_attr_name(&RawEventKind::EndpointVerdict, name)
+                    .unwrap_err();
+            assert!(
+                error.to_string().starts_with("Unknown attribute name:"),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn endpoint_verdict_shared_names_keep_existing_attributes() {
+        for (name, attr) in [
+            ("Image", ProcessCreateAttr::Image),
+            ("Process GUID", ProcessCreateAttr::ProcessGuid),
+            ("Parent Process GUID", ProcessCreateAttr::ParentProcessGuid),
+        ] {
+            assert_eq!(
+                RawEventAttrKind::from_kind_and_attr_name(&RawEventKind::ProcessCreate, name)
+                    .unwrap(),
+                RawEventAttrKind::ProcessCreate(attr)
+            );
+        }
+        assert_eq!(
+            RawEventAttrKind::from_kind_and_attr_name(&RawEventKind::FileCreate, "Target Filename")
+                .unwrap(),
+            RawEventAttrKind::FileCreate(FileCreateAttr::TargetFilename)
+        );
+    }
 
     /// Asserts that every display name of `A` parses, for `kind`, to the
     /// matching variant wrapped by `wrap`, that the display names are
@@ -1913,7 +2545,15 @@ mod tests {
     where
         A: IntoEnumIterator + Display + Debug,
     {
-        let mut names: Vec<String> = A::iter().map(|attr| attr.to_string()).collect();
+        assert_attr_values_parse(kind, wrap, A::iter().collect())
+    }
+
+    fn assert_attr_values_parse<A: Display + Debug>(
+        kind: RawEventKind,
+        wrap: fn(A) -> RawEventAttrKind,
+        attrs: Vec<A>,
+    ) -> Vec<String> {
+        let mut names: Vec<String> = attrs.iter().map(ToString::to_string).collect();
         if kind == RawEventKind::HostState {
             assert!(names.is_empty(), "HostState must have no attributes");
         } else {
@@ -1924,7 +2564,7 @@ mod tests {
         names.dedup();
         assert_eq!(names.len(), count, "{kind:?} has a duplicate display name");
 
-        for attr in A::iter() {
+        for attr in attrs {
             assert_ne!(
                 format!("{attr:?}"),
                 HOST_HEADER_VARIANT,
@@ -2043,6 +2683,11 @@ mod tests {
             RawEventKind::Auditd => assert_attr_names_parse(kind, RawEventAttrKind::Auditd),
             RawEventKind::Arp => assert_attr_names_parse(kind, RawEventAttrKind::Arp),
             RawEventKind::HostState => assert_attr_names_parse(kind, RawEventAttrKind::HostState),
+            RawEventKind::EndpointVerdict => assert_attr_values_parse(
+                kind,
+                RawEventAttrKind::EndpointVerdict,
+                EndpointVerdictAttr::iter().collect(),
+            ),
         }
     }
 
