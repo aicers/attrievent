@@ -6,6 +6,11 @@ use strum_macros::{Display, EnumIter, EnumString};
 
 /// An attribute of a raw event, one variant per [`RawEventKind`] holding
 /// that kind's attribute enum.
+///
+/// A network raw event body can hold a value that stands for "unknown", such
+/// as 0 or an empty string. Such a value is read as it is in the body, not left
+/// out. `Vlan` and `ChannelVlan` differ: they have no value when their field is
+/// `None`.
 #[derive(Debug, PartialEq)]
 pub enum RawEventAttrKind {
     Conn(ConnAttr),
@@ -203,6 +208,19 @@ pub enum BootpAttr {
     SName,
     #[strum(serialize = "Boot Filename")]
     File,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -235,6 +253,29 @@ pub enum ConnAttr {
     OrigL2Bytes,
     #[strum(serialize = "Layer 2 Bytes Received")]
     RespL2Bytes,
+    /// Whether this TCP record continues an earlier record of the same
+    /// connection.
+    #[strum(serialize = "Continued")]
+    Continued,
+    /// The bytes from the originator that the sensor did not see.
+    #[strum(serialize = "Missed Bytes Sent")]
+    OrigMissedBytes,
+    /// The bytes from the responder that the sensor did not see.
+    #[strum(serialize = "Missed Bytes Received")]
+    RespMissedBytes,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -299,6 +340,19 @@ pub enum DhcpAttr {
     OptionCode,
     #[strum(serialize = "Option Data")]
     OptionData,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -345,6 +399,19 @@ pub enum DceRpcAttr {
     RequestContextId,
     #[strum(serialize = "Request Operation Number")]
     RequestOpnum,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -397,6 +464,19 @@ pub enum DnsAttr {
     /// one per answer-section record, in order, excluding authority and additional records.
     #[strum(serialize = "Time to live")]
     Ttl,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -445,6 +525,34 @@ pub enum FtpAttr {
     FileSize,
     #[strum(serialize = "File ID")]
     FileId,
+    /// The time of each command in nanoseconds since the Unix epoch, one value per
+    /// command, in the order of `commands`. A command without a known time keeps
+    /// its position as 0.
+    #[strum(serialize = "Command Time")]
+    CommandTime,
+    /// The SHA-256 of the file each command transferred, one value per command, in
+    /// the order of `commands`. A command without a known hash keeps its position
+    /// as an empty string.
+    #[strum(serialize = "File SHA-256")]
+    FileSha256,
+    /// The user logged in when each command was issued, one value per command, in
+    /// the order of `commands`. A command without a known user keeps its position
+    /// as an empty string. The user of the session is [`User`](Self::User).
+    #[strum(serialize = "Command Username")]
+    CommandUser,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -509,6 +617,24 @@ pub enum HttpAttr {
     Body,
     #[strum(serialize = "Last State")]
     State,
+    /// The SHA-256 of each file, one value per file, at the same position as in
+    /// [`Filenames`](Self::Filenames). A file without a hash keeps its position as
+    /// an empty string.
+    #[strum(serialize = "File SHA-256")]
+    FileSha256,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -551,6 +677,19 @@ pub enum KerberosAttr {
     SnameType,
     #[strum(serialize = "Service Name")]
     ServiceName,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -589,6 +728,24 @@ pub enum LdapAttr {
     Object,
     #[strum(serialize = "Argument")]
     Argument,
+    /// The time of each operation in nanoseconds since the Unix epoch, one value
+    /// per operation, at the same position as in [`Opcode`](Self::Opcode). The list
+    /// is empty when the times are unknown.
+    #[strum(serialize = "Operation Time")]
+    Times,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -625,6 +782,19 @@ pub enum MqttAttr {
     Subscribe,
     #[strum(serialize = "Subscription Acknowledgement Response")]
     SubackReason,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -653,6 +823,19 @@ pub enum NfsAttr {
     ReadFiles,
     #[strum(serialize = "Write Files")]
     WriteFiles,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -687,6 +870,19 @@ pub enum NtlmAttr {
     Domainname,
     #[strum(serialize = "Success Flag")]
     Success,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -739,6 +935,19 @@ pub enum RadiusAttr {
     NasPortType,
     #[strum(serialize = "Message")]
     Message,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -765,6 +974,19 @@ pub enum RdpAttr {
     RespL2Bytes,
     #[strum(serialize = "Cookie")]
     Cookie,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -789,6 +1011,8 @@ pub enum SmbAttr {
     OrigL2Bytes,
     #[strum(serialize = "Layer 2 Bytes Received")]
     RespL2Bytes,
+    /// The SMB1 or SMB2 command number. A command hidden by encryption is not left
+    /// out: it reads as 65535.
     #[strum(serialize = "Command")]
     Command,
     #[strum(serialize = "Path")]
@@ -801,6 +1025,8 @@ pub enum SmbAttr {
     FileSize,
     #[strum(serialize = "Resource Type")]
     ResourceType,
+    /// The file ID as text: the 16 bytes of `fid` in order, as 32 lowercase
+    /// hexadecimal digits without separators.
     #[strum(serialize = "File ID")]
     Fid,
     #[strum(serialize = "Create Time")]
@@ -811,6 +1037,76 @@ pub enum SmbAttr {
     WriteTime,
     #[strum(serialize = "Change Time")]
     ChangeTime,
+    /// The negotiated dialect number, 1 for SMB1. 0 when unknown.
+    #[strum(serialize = "Dialect")]
+    Dialect,
+    /// The NT status of the final response to the command that started the record.
+    /// An unknown status is not left out: it reads as 4294967295.
+    #[strum(serialize = "Status")]
+    Status,
+    /// The session ID, or the UID in SMB1. 0 when unknown.
+    #[strum(serialize = "Session ID")]
+    SessionId,
+    /// The tree connect ID, or the TID in SMB1. 0 when unknown.
+    #[strum(serialize = "Tree ID")]
+    TreeId,
+    /// The account name seen in the session setup. Empty when unknown.
+    #[strum(serialize = "Username")]
+    User,
+    /// The account domain seen in the session setup. Empty when unknown.
+    #[strum(serialize = "Domain Name")]
+    Domain,
+    /// The access mask requested by the open. 0 when unknown.
+    #[strum(serialize = "Desired Access")]
+    DesiredAccess,
+    /// The create disposition requested by the open. An unknown disposition is not
+    /// left out: it reads as 0, which also means supersede.
+    #[strum(serialize = "Create Disposition")]
+    CreateDisposition,
+    /// The result of the open: 0 superseded, 1 opened, 2 created, 3 overwritten.
+    /// An unknown result is not left out: it reads as 4294967295.
+    #[strum(serialize = "Create Action")]
+    CreateAction,
+    /// The bytes read from the file during this record.
+    #[strum(serialize = "Bytes Read")]
+    ReadBytes,
+    /// The bytes written to the file during this record.
+    #[strum(serialize = "Bytes Written")]
+    WriteBytes,
+    /// The new name, if the server accepted a rename. Empty otherwise.
+    #[strum(serialize = "New Filename")]
+    NewFileName,
+    /// Whether the server accepted a request to delete the file.
+    #[strum(serialize = "Deleted")]
+    Deleted,
+    /// Whether SMB3 encryption hides the content.
+    #[strum(serialize = "Encrypted")]
+    Encrypted,
+    /// Whether this record does not start something new, so that it must not be
+    /// counted as a newly opened file or a new logon.
+    #[strum(serialize = "Continued")]
+    Continued,
+    /// The ID of the lost session that this session setup replaces. 0 when unknown.
+    #[strum(serialize = "Previous Session ID")]
+    PreviousSessionId,
+    /// The GUID of the server as text in the same form as [`Fid`](Self::Fid): its
+    /// 16 bytes in order, as 32 lowercase hexadecimal digits without separators.
+    /// All digits are 0 when unknown.
+    #[strum(serialize = "Server GUID")]
+    ServerGuid,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -849,6 +1145,23 @@ pub enum SmtpAttr {
     Agent,
     #[strum(serialize = "States")]
     State,
+    /// The SHA-256 of the whole mail message, not of an attachment. Empty when
+    /// unknown.
+    #[strum(serialize = "Message SHA-256")]
+    MessageSha256,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -899,6 +1212,19 @@ pub enum SshAttr {
     ClientShka,
     #[strum(serialize = "Server Signed Host Key Algorithm")]
     ServerShka,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -965,10 +1291,27 @@ pub enum TlsAttr {
     IssuerCommonName,
     #[strum(serialize = "Last Alert Message")]
     LastAlert,
+    /// The JA4 TLS client fingerprint. Empty when unknown.
+    #[strum(serialize = "JA4 Fingerprint")]
+    Ja4,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 /// The attributes of a `MalformedDns` raw event, one per field of
-/// [`review_protocol::types::raw_event::MalformedDns`].
+/// [`review_protocol::types::raw_event::MalformedDns`], except that `origin` has one
+/// attribute per field of [`review_protocol::types::raw_event::CaptureOrigin`].
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
 pub enum MalformedDnsAttr {
     #[strum(serialize = "Source IP")]
@@ -1017,10 +1360,24 @@ pub enum MalformedDnsAttr {
     QueryBody,
     #[strum(serialize = "Response Body")]
     RespBody,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 /// The attributes of an `Icmp` raw event, one per field of
-/// [`review_protocol::types::raw_event::Icmp`].
+/// [`review_protocol::types::raw_event::Icmp`], except that `origin` has one
+/// attribute per field of [`review_protocol::types::raw_event::CaptureOrigin`].
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
 pub enum IcmpAttr {
     #[strum(serialize = "Source IP")]
@@ -1053,6 +1410,19 @@ pub enum IcmpAttr {
     DataLen,
     #[strum(serialize = "Payload")]
     Payload,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
+    #[strum(serialize = "VLAN")]
+    Vlan,
 }
 
 /// The attributes of a `ProcessCreate` raw event, one per field of
@@ -1857,7 +2227,8 @@ pub enum AuditdAttr {
 }
 
 /// The attributes of an Arp raw event, one per field of
-/// [`review_protocol::types::raw_event::Arp`].
+/// [`review_protocol::types::raw_event::Arp`], except that `origin` has one
+/// attribute per field of [`review_protocol::types::raw_event::CaptureOrigin`].
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
 pub enum ArpAttr {
     #[strum(serialize = "Start Time")]
@@ -1872,6 +2243,8 @@ pub enum ArpAttr {
     TargetMac,
     #[strum(serialize = "Target IP")]
     TargetIp,
+    /// The VLAN ID of the original network, `origin.vlan`, never the channel tag.
+    /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
     #[strum(serialize = "VLAN")]
     Vlan,
     #[strum(serialize = "Ethernet Source MAC")]
@@ -1880,6 +2253,15 @@ pub enum ArpAttr {
     EthDstMac,
     #[strum(serialize = "Gratuitous")]
     Gratuitous,
+    /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
+    /// Always present, and empty when the sensor reported no input port.
+    #[strum(serialize = "Input Port")]
+    InputPort,
+    /// The ID of the outermost VLAN tag, when the sensor reads that tag as a
+    /// channel tag. Has no value when `origin.channel_vlan` is `None`, which must
+    /// not read as VLAN 0.
+    #[strum(serialize = "Channel VLAN")]
+    ChannelVlan,
 }
 
 /// The empty attribute set for a host state change detection.
@@ -2227,6 +2609,7 @@ mod tests {
 
     const INVALID_ATTR_FIELD_NAME: &str = "invalid-attr-field";
     const RAW_EVENT_KIND_COUNT: usize = 52;
+    const NETWORK_KIND_COUNT: usize = 21;
     const HOST_HEADER_VARIANT: &str = "Endpoint";
     const HOST_HEADER_NAMES: [&str; 2] = ["Endpoint", "endpoint"];
 
@@ -2691,8 +3074,8 @@ mod tests {
         }
     }
 
-    #[test]
-    fn every_kind_parses_every_attr_name() {
+    /// Returns every raw event kind.
+    fn all_kinds() -> Vec<RawEventKind> {
         // `RawEventKind` is serialized as an explicit `u32`, and every number
         // review-protocol assigns lies far below `u16::MAX`, so this visits
         // every kind.
@@ -2700,7 +3083,12 @@ mod tests {
             .filter_map(|number| RawEventKind::try_from(number).ok())
             .collect();
         assert_eq!(kinds.len(), RAW_EVENT_KIND_COUNT);
-        let names_by_kind: Vec<(RawEventKind, Vec<String>)> = kinds
+        kinds
+    }
+
+    #[test]
+    fn every_kind_parses_every_attr_name() {
+        let names_by_kind: Vec<(RawEventKind, Vec<String>)> = all_kinds()
             .into_iter()
             .map(|kind| (kind, check_kind(kind)))
             .collect();
@@ -2754,6 +3142,9 @@ mod tests {
             "Recursion Desired Flag",
             "Recursion Available Flag",
             "Time to live",
+            "Input Port",
+            "Channel VLAN",
+            "VLAN",
         ]);
     }
 
@@ -2898,7 +3289,380 @@ mod tests {
             "Ethernet Source MAC",
             "Ethernet Destination MAC",
             "Gratuitous",
+            "Input Port",
+            "Channel VLAN",
         ]);
+    }
+
+    #[test]
+    #[allow(clippy::too_many_lines)]
+    fn network_attrs_have_exact_display_names() {
+        assert_display_names::<ConnAttr>(&[
+            "Source IP",
+            "Source Port",
+            "Destination IP",
+            "Destination Port",
+            "Protocol Number",
+            "Connection State",
+            "Duration",
+            "Service Name",
+            "Bytes Sent",
+            "Bytes Received",
+            "Packets Sent",
+            "Packets Received",
+            "Layer 2 Bytes Sent",
+            "Layer 2 Bytes Received",
+            "Continued",
+            "Missed Bytes Sent",
+            "Missed Bytes Received",
+            "Input Port",
+            "Channel VLAN",
+            "VLAN",
+        ]);
+        assert_display_names::<TlsAttr>(&[
+            "Source IP",
+            "Source Port",
+            "Destination IP",
+            "Destination Port",
+            "Protocol Number",
+            "Duration",
+            "Packets Sent",
+            "Packets Received",
+            "Layer 2 Bytes Sent",
+            "Layer 2 Bytes Received",
+            "Server Name",
+            "ALPN Protocol",
+            "JA3 Fingerprint",
+            "TLS Version",
+            "Client Cipher Suites",
+            "Client Extensions",
+            "Cipher",
+            "Extensions",
+            "JA3S Fingerprint",
+            "Certificate Serial Number",
+            "Subject Country",
+            "Subject Organization Name",
+            "Common Name",
+            "Validity Start",
+            "Validity End",
+            "Subject Alternative Name",
+            "Issuer Country",
+            "Issuer Organization Name",
+            "Issuer Organization Unit Name",
+            "Issuer Common Name",
+            "Last Alert Message",
+            "JA4 Fingerprint",
+            "Input Port",
+            "Channel VLAN",
+            "VLAN",
+        ]);
+        assert_display_names::<HttpAttr>(&[
+            "Source IP",
+            "Source Port",
+            "Destination IP",
+            "Destination Port",
+            "Protocol Number",
+            "Duration",
+            "Packets Sent",
+            "Packets Received",
+            "Layer 2 Bytes Sent",
+            "Layer 2 Bytes Received",
+            "HTTP Method",
+            "Host",
+            "URI",
+            "Referer",
+            "HTTP Version",
+            "User Agent",
+            "Request Length",
+            "Response Length",
+            "Status Code",
+            "Status Message",
+            "Username",
+            "Password",
+            "Cookie",
+            "Content Encoding",
+            "Content Type",
+            "Cache Control",
+            "Filenames",
+            "MIME Types",
+            "Body",
+            "Last State",
+            "File SHA-256",
+            "Input Port",
+            "Channel VLAN",
+            "VLAN",
+        ]);
+        assert_display_names::<FtpAttr>(&[
+            "Source IP",
+            "Source Port",
+            "Destination IP",
+            "Destination Port",
+            "Protocol Number",
+            "Duration",
+            "Packets Sent",
+            "Packets Received",
+            "Layer 2 Bytes Sent",
+            "Layer 2 Bytes Received",
+            "Username",
+            "Password",
+            "Command",
+            "Reply Code",
+            "Reply Message",
+            "Passive Mode Flag",
+            "Data Channel Source IP",
+            "Data Channel Destination IP",
+            "Data Channel Destination Port",
+            "Filename",
+            "File Size",
+            "File ID",
+            "Command Time",
+            "File SHA-256",
+            "Command Username",
+            "Input Port",
+            "Channel VLAN",
+            "VLAN",
+        ]);
+        assert_display_names::<SmtpAttr>(&[
+            "Source IP",
+            "Source Port",
+            "Destination IP",
+            "Destination Port",
+            "Protocol Number",
+            "Duration",
+            "Packets Sent",
+            "Packets Received",
+            "Layer 2 Bytes Sent",
+            "Layer 2 Bytes Received",
+            "Mail From",
+            "Date",
+            "From",
+            "To",
+            "Subject",
+            "Agent",
+            "States",
+            "Message SHA-256",
+            "Input Port",
+            "Channel VLAN",
+            "VLAN",
+        ]);
+        assert_display_names::<LdapAttr>(&[
+            "Source IP",
+            "Source Port",
+            "Destination IP",
+            "Destination Port",
+            "Protocol Number",
+            "Duration",
+            "Packets Sent",
+            "Packets Received",
+            "Layer 2 Bytes Sent",
+            "Layer 2 Bytes Received",
+            "Message ID",
+            "Version",
+            "Operation Code",
+            "Result Code",
+            "Diagnostic Message",
+            "Object",
+            "Argument",
+            "Operation Time",
+            "Input Port",
+            "Channel VLAN",
+            "VLAN",
+        ]);
+        assert_display_names::<SmbAttr>(&[
+            "Source IP",
+            "Source Port",
+            "Destination IP",
+            "Destination Port",
+            "Protocol Number",
+            "Duration",
+            "Packets Sent",
+            "Packets Received",
+            "Layer 2 Bytes Sent",
+            "Layer 2 Bytes Received",
+            "Command",
+            "Path",
+            "Service",
+            "Filename",
+            "File Size",
+            "Resource Type",
+            "File ID",
+            "Create Time",
+            "Access Time",
+            "Write Time",
+            "Change Time",
+            "Dialect",
+            "Status",
+            "Session ID",
+            "Tree ID",
+            "Username",
+            "Domain Name",
+            "Desired Access",
+            "Create Disposition",
+            "Create Action",
+            "Bytes Read",
+            "Bytes Written",
+            "New Filename",
+            "Deleted",
+            "Encrypted",
+            "Continued",
+            "Previous Session ID",
+            "Server GUID",
+            "Input Port",
+            "Channel VLAN",
+            "VLAN",
+        ]);
+    }
+
+    #[test]
+    fn capture_origin_names_belong_to_network_kinds_only() {
+        let mut network_kinds = Vec::new();
+        macro_rules! check_origin {
+            ($($kind:ident => $attr:ident),+ $(,)?) => {$(
+                for (name, attr) in [
+                    ("Input Port", $attr::InputPort),
+                    ("Channel VLAN", $attr::ChannelVlan),
+                    ("VLAN", $attr::Vlan),
+                ] {
+                    assert_eq!(
+                        RawEventAttrKind::from_kind_and_attr_name(&RawEventKind::$kind, name)
+                            .ok(),
+                        Some(RawEventAttrKind::$kind(attr))
+                    );
+                }
+                network_kinds.push(RawEventKind::$kind);
+            )+};
+        }
+        check_origin!(
+            Conn => ConnAttr,
+            Dns => DnsAttr,
+            MalformedDns => MalformedDnsAttr,
+            Http => HttpAttr,
+            Rdp => RdpAttr,
+            Smtp => SmtpAttr,
+            Ntlm => NtlmAttr,
+            Kerberos => KerberosAttr,
+            Ssh => SshAttr,
+            DceRpc => DceRpcAttr,
+            Ftp => FtpAttr,
+            Mqtt => MqttAttr,
+            Ldap => LdapAttr,
+            Tls => TlsAttr,
+            Smb => SmbAttr,
+            Nfs => NfsAttr,
+            Bootp => BootpAttr,
+            Dhcp => DhcpAttr,
+            Radius => RadiusAttr,
+            Icmp => IcmpAttr,
+            Arp => ArpAttr,
+        );
+        assert_eq!(network_kinds.len(), NETWORK_KIND_COUNT);
+
+        let other_kinds: Vec<RawEventKind> = all_kinds()
+            .into_iter()
+            .filter(|kind| !network_kinds.contains(kind))
+            .collect();
+        assert!(other_kinds.contains(&RawEventKind::ProcessCreate));
+        for kind in other_kinds {
+            for name in ["Input Port", "Channel VLAN", "VLAN"] {
+                assert!(
+                    RawEventAttrKind::from_kind_and_attr_name(&kind, name).is_err(),
+                    "{kind:?} accepted {name:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn shared_network_names_resolve_to_each_kinds_own_variant() {
+        for (kind, name, expected) in [
+            (
+                RawEventKind::Conn,
+                "Continued",
+                RawEventAttrKind::Conn(ConnAttr::Continued),
+            ),
+            (
+                RawEventKind::Smb,
+                "Continued",
+                RawEventAttrKind::Smb(SmbAttr::Continued),
+            ),
+            (
+                RawEventKind::Http,
+                "File SHA-256",
+                RawEventAttrKind::Http(HttpAttr::FileSha256),
+            ),
+            (
+                RawEventKind::Ftp,
+                "File SHA-256",
+                RawEventAttrKind::Ftp(FtpAttr::FileSha256),
+            ),
+            (
+                RawEventKind::Http,
+                "Username",
+                RawEventAttrKind::Http(HttpAttr::Username),
+            ),
+            (
+                RawEventKind::Ftp,
+                "Username",
+                RawEventAttrKind::Ftp(FtpAttr::User),
+            ),
+            (
+                RawEventKind::Ntlm,
+                "Username",
+                RawEventAttrKind::Ntlm(NtlmAttr::Username),
+            ),
+            (
+                RawEventKind::Radius,
+                "Username",
+                RawEventAttrKind::Radius(RadiusAttr::UserName),
+            ),
+            (
+                RawEventKind::Smb,
+                "Username",
+                RawEventAttrKind::Smb(SmbAttr::User),
+            ),
+            (
+                RawEventKind::Ntlm,
+                "Domain Name",
+                RawEventAttrKind::Ntlm(NtlmAttr::Domainname),
+            ),
+            (
+                RawEventKind::Smb,
+                "Domain Name",
+                RawEventAttrKind::Smb(SmbAttr::Domain),
+            ),
+            (
+                RawEventKind::Conn,
+                "VLAN",
+                RawEventAttrKind::Conn(ConnAttr::Vlan),
+            ),
+            (
+                RawEventKind::Smb,
+                "VLAN",
+                RawEventAttrKind::Smb(SmbAttr::Vlan),
+            ),
+            (
+                RawEventKind::Arp,
+                "VLAN",
+                RawEventAttrKind::Arp(ArpAttr::Vlan),
+            ),
+        ] {
+            assert_eq!(
+                RawEventAttrKind::from_kind_and_attr_name(&kind, name).ok(),
+                Some(expected),
+                "{kind:?} parsed the shared {name:?} name wrongly"
+            );
+        }
+        for (kind, name) in [
+            (RawEventKind::Tls, "Continued"),
+            (RawEventKind::Smtp, "File SHA-256"),
+            (RawEventKind::Conn, "Username"),
+            (RawEventKind::Http, "Command Username"),
+        ] {
+            assert!(
+                RawEventAttrKind::from_kind_and_attr_name(&kind, name).is_err(),
+                "{kind:?} accepted {name:?}"
+            );
+        }
     }
 
     #[test]
@@ -3051,22 +3815,38 @@ mod tests {
     }
 
     /// Checks that `$attr` has exactly one variant per field of
-    /// `raw_event::$kind`, except the fields listed after `no_attr:`, which
-    /// have no attribute. All fields expand to a destructuring pattern
-    /// without `..`, so a missing, extra or misspelled field fails to
-    /// compile; only the mapped variants are checked against
-    /// `$attr::iter()`.
+    /// `raw_event::$kind`, except the fields listed after `nested:`, which
+    /// have one variant per field of the struct they hold, and those listed
+    /// after `no_attr:`, which have no attribute. All fields, of the body and
+    /// of the nested structs, expand to destructuring patterns without `..`,
+    /// so a missing, extra or misspelled field fails to compile; only the
+    /// mapped variants are checked against `$attr::iter()`.
     macro_rules! assert_fields {
         (
             $kind:ident => $attr:ident {
                 $($field:ident => $variant:ident),+ $(,)?
+                $(; nested: $($nested:ident: $nested_type:ident {
+                    $($nested_field:ident => $nested_variant:ident),+ $(,)?
+                }),+ $(,)?)?
                 $(; no_attr: $($no_attr:ident),+ $(,)?)?
             }
         ) => {{
             let _ = |body: &raw_event::$kind| {
-                let raw_event::$kind { $($field: _,)+ $($($no_attr: _,)+)? } = body;
+                let raw_event::$kind {
+                    $($field: _,)+
+                    $($($nested: _,)+)?
+                    $($($no_attr: _,)+)?
+                } = body;
             };
-            assert_same_variants(&[$($attr::$variant),+]);
+            $($(
+                let _ = |nested: &raw_event::$nested_type| {
+                    let raw_event::$nested_type { $($nested_field: _,)+ } = nested;
+                };
+            )+)?
+            assert_same_variants(&[
+                $($attr::$variant,)+
+                $($($($attr::$nested_variant,)+)+)?
+            ]);
         }};
     }
 
@@ -3154,7 +3934,12 @@ mod tests {
             query_bytes => QueryBytes,
             resp_bytes => RespBytes,
             query_body => QueryBody,
-            resp_body => RespBody,
+            resp_body => RespBody;
+            nested: origin: CaptureOrigin {
+                input_port => InputPort,
+                channel_vlan => ChannelVlan,
+                vlan => Vlan,
+            }
         });
 
         assert_fields!(Icmp => IcmpAttr {
@@ -3172,7 +3957,12 @@ mod tests {
             id => Id,
             seq_num => SeqNum,
             data_len => DataLen,
-            payload => Payload,
+            payload => Payload;
+            nested: origin: CaptureOrigin {
+                input_port => InputPort,
+                channel_vlan => ChannelVlan,
+                vlan => Vlan,
+            }
         });
 
         assert_fields!(ProcessCreate => ProcessCreateAttr {
@@ -3525,10 +4315,268 @@ mod tests {
             sender_ip => SenderIp,
             target_mac => TargetMac,
             target_ip => TargetIp,
-            vlan => Vlan,
             eth_src_mac => EthSrcMac,
             eth_dst_mac => EthDstMac,
-            gratuitous => Gratuitous,
+            gratuitous => Gratuitous;
+            nested: origin: CaptureOrigin {
+                input_port => InputPort,
+                channel_vlan => ChannelVlan,
+                vlan => Vlan,
+            }
+        });
+    }
+
+    #[test]
+    #[allow(clippy::too_many_lines)]
+    fn network_attr_enums_match_body_fields() {
+        assert_fields!(Conn => ConnAttr {
+            orig_addr => SrcAddr,
+            orig_port => SrcPort,
+            resp_addr => DstAddr,
+            resp_port => DstPort,
+            proto => Proto,
+            duration => Duration,
+            orig_pkts => OrigPkts,
+            resp_pkts => RespPkts,
+            orig_l2_bytes => OrigL2Bytes,
+            resp_l2_bytes => RespL2Bytes,
+            conn_state => ConnState,
+            service => Service,
+            orig_bytes => OrigBytes,
+            resp_bytes => RespBytes,
+            continued => Continued,
+            orig_missed_bytes => OrigMissedBytes,
+            resp_missed_bytes => RespMissedBytes;
+            nested: origin: CaptureOrigin {
+                input_port => InputPort,
+                channel_vlan => ChannelVlan,
+                vlan => Vlan,
+            };
+            no_attr: start_time
+        });
+
+        assert_fields!(Tls => TlsAttr {
+            orig_addr => SrcAddr,
+            orig_port => SrcPort,
+            resp_addr => DstAddr,
+            resp_port => DstPort,
+            proto => Proto,
+            duration => Duration,
+            orig_pkts => OrigPkts,
+            resp_pkts => RespPkts,
+            orig_l2_bytes => OrigL2Bytes,
+            resp_l2_bytes => RespL2Bytes,
+            server_name => ServerName,
+            alpn_protocol => AlpnProtocol,
+            ja3 => Ja3,
+            version => Version,
+            client_cipher_suites => ClientCipherSuites,
+            client_extensions => ClientExtensions,
+            cipher => Cipher,
+            extensions => Extensions,
+            ja3s => Ja3s,
+            serial => Serial,
+            subject_country => SubjectCountry,
+            subject_org_name => SubjectOrgName,
+            subject_common_name => SubjectCommonName,
+            validity_not_before => ValidityNotBefore,
+            validity_not_after => ValidityNotAfter,
+            subject_alt_name => SubjectAltName,
+            issuer_country => IssuerCountry,
+            issuer_org_name => IssuerOrgName,
+            issuer_org_unit_name => IssuerOrgUnitName,
+            issuer_common_name => IssuerCommonName,
+            last_alert => LastAlert,
+            ja4 => Ja4;
+            nested: origin: CaptureOrigin {
+                input_port => InputPort,
+                channel_vlan => ChannelVlan,
+                vlan => Vlan,
+            };
+            no_attr: start_time
+        });
+
+        assert_fields!(Http => HttpAttr {
+            orig_addr => SrcAddr,
+            orig_port => SrcPort,
+            resp_addr => DstAddr,
+            resp_port => DstPort,
+            proto => Proto,
+            duration => Duration,
+            orig_pkts => OrigPkts,
+            resp_pkts => RespPkts,
+            orig_l2_bytes => OrigL2Bytes,
+            resp_l2_bytes => RespL2Bytes,
+            method => Method,
+            host => Host,
+            uri => Uri,
+            referer => Referer,
+            version => Version,
+            user_agent => UserAgent,
+            request_len => RequestLen,
+            response_len => ResponseLen,
+            status_code => StatusCode,
+            status_msg => StatusMsg,
+            username => Username,
+            password => Password,
+            cookie => Cookie,
+            content_encoding => ContentEncoding,
+            content_type => ContentType,
+            cache_control => CacheControl,
+            filenames => Filenames,
+            mime_types => MimeTypes,
+            body => Body,
+            state => State,
+            file_sha256 => FileSha256;
+            nested: origin: CaptureOrigin {
+                input_port => InputPort,
+                channel_vlan => ChannelVlan,
+                vlan => Vlan,
+            };
+            no_attr: start_time,
+                request_header_names,
+                accept,
+                connection,
+                accept_encoding,
+                accept_language,
+                pragma
+        });
+
+        assert_fields!(Ftp => FtpAttr {
+            orig_addr => SrcAddr,
+            orig_port => SrcPort,
+            resp_addr => DstAddr,
+            resp_port => DstPort,
+            proto => Proto,
+            duration => Duration,
+            orig_pkts => OrigPkts,
+            resp_pkts => RespPkts,
+            orig_l2_bytes => OrigL2Bytes,
+            resp_l2_bytes => RespL2Bytes,
+            user => User,
+            password => Password;
+            nested: commands: FtpCommand {
+                command => Command,
+                reply_code => ReplyCode,
+                reply_msg => ReplyMsg,
+                data_passive => DataPassive,
+                data_orig_addr => DataOrigAddr,
+                data_resp_addr => DataRespAddr,
+                data_resp_port => DataRespPort,
+                file => File,
+                file_size => FileSize,
+                file_id => FileId,
+                time => CommandTime,
+                file_sha256 => FileSha256,
+                user => CommandUser,
+            },
+            origin: CaptureOrigin {
+                input_port => InputPort,
+                channel_vlan => ChannelVlan,
+                vlan => Vlan,
+            };
+            no_attr: start_time
+        });
+
+        assert_fields!(Smtp => SmtpAttr {
+            orig_addr => SrcAddr,
+            orig_port => SrcPort,
+            resp_addr => DstAddr,
+            resp_port => DstPort,
+            proto => Proto,
+            duration => Duration,
+            orig_pkts => OrigPkts,
+            resp_pkts => RespPkts,
+            orig_l2_bytes => OrigL2Bytes,
+            resp_l2_bytes => RespL2Bytes,
+            mailfrom => MailFrom,
+            date => Date,
+            from => From,
+            to => To,
+            subject => Subject,
+            agent => Agent,
+            state => State,
+            message_sha256 => MessageSha256;
+            nested: origin: CaptureOrigin {
+                input_port => InputPort,
+                channel_vlan => ChannelVlan,
+                vlan => Vlan,
+            };
+            no_attr: start_time
+        });
+
+        assert_fields!(Ldap => LdapAttr {
+            orig_addr => SrcAddr,
+            orig_port => SrcPort,
+            resp_addr => DstAddr,
+            resp_port => DstPort,
+            proto => Proto,
+            duration => Duration,
+            orig_pkts => OrigPkts,
+            resp_pkts => RespPkts,
+            orig_l2_bytes => OrigL2Bytes,
+            resp_l2_bytes => RespL2Bytes,
+            message_id => MessageId,
+            version => Version,
+            opcode => Opcode,
+            result => Result,
+            diagnostic_message => DiagnosticMessage,
+            object => Object,
+            argument => Argument,
+            times => Times;
+            nested: origin: CaptureOrigin {
+                input_port => InputPort,
+                channel_vlan => ChannelVlan,
+                vlan => Vlan,
+            };
+            no_attr: start_time
+        });
+
+        assert_fields!(Smb => SmbAttr {
+            orig_addr => SrcAddr,
+            orig_port => SrcPort,
+            resp_addr => DstAddr,
+            resp_port => DstPort,
+            proto => Proto,
+            duration => Duration,
+            orig_pkts => OrigPkts,
+            resp_pkts => RespPkts,
+            orig_l2_bytes => OrigL2Bytes,
+            resp_l2_bytes => RespL2Bytes,
+            command => Command,
+            path => Path,
+            service => Service,
+            file_name => FileName,
+            file_size => FileSize,
+            resource_type => ResourceType,
+            fid => Fid,
+            create_time => CreateTime,
+            access_time => AccessTime,
+            write_time => WriteTime,
+            change_time => ChangeTime,
+            dialect => Dialect,
+            status => Status,
+            session_id => SessionId,
+            tree_id => TreeId,
+            user => User,
+            domain => Domain,
+            desired_access => DesiredAccess,
+            create_disposition => CreateDisposition,
+            create_action => CreateAction,
+            read_bytes => ReadBytes,
+            write_bytes => WriteBytes,
+            new_file_name => NewFileName,
+            deleted => Deleted,
+            encrypted => Encrypted,
+            continued => Continued,
+            previous_session_id => PreviousSessionId,
+            server_guid => ServerGuid;
+            nested: origin: CaptureOrigin {
+                input_port => InputPort,
+                channel_vlan => ChannelVlan,
+                vlan => Vlan,
+            };
+            no_attr: start_time
         });
     }
 }
