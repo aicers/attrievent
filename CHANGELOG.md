@@ -5,6 +5,12 @@ file is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and
 this project adheres to [Semantic
 Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.24.0](https://github.com/aicers/attrievent/compare/0.23.0...0.24.0) - 2026-12-24
+
+### Added
+
+- [**breaking**] add triage attributes for the capture origin and new network fields ([#138](https://github.com/aicers/attrievent/pull/138))
+
 ## [0.23.0](https://github.com/aicers/attrievent/compare/0.22.0...0.23.0) - 2026-12-23
 
 ### Other
