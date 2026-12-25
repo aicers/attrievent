@@ -412,6 +412,21 @@ pub enum DceRpcAttr {
     /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
     #[strum(serialize = "VLAN")]
     Vlan,
+    /// The number of presentation contexts that followed the last one in the lists
+    /// that [`ContextId`](Self::ContextId), [`AbstractSyntax`](Self::AbstractSyntax),
+    /// [`AbstractMajor`](Self::AbstractMajor), [`AbstractMinor`](Self::AbstractMinor),
+    /// [`TransferSyntax`](Self::TransferSyntax),
+    /// [`TransferMajor`](Self::TransferMajor), [`TransferMinor`](Self::TransferMinor),
+    /// [`Acceptance`](Self::Acceptance) and [`Reason`](Self::Reason) read. 0 means
+    /// that none was left out at the end.
+    #[strum(serialize = "Omitted Presentation Contexts")]
+    OmittedContexts,
+    /// The number of requests that followed the last one in the list that
+    /// [`RequestContextId`](Self::RequestContextId) and
+    /// [`RequestOpnum`](Self::RequestOpnum) read. 0 means that none was left out at
+    /// the end.
+    #[strum(serialize = "Omitted Requests")]
+    OmittedRequests,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -501,8 +516,13 @@ pub enum FtpAttr {
     OrigL2Bytes,
     #[strum(serialize = "Layer 2 Bytes Received")]
     RespL2Bytes,
+    /// The user sent during this [`Part`](Self::Part) of the connection, and empty
+    /// if none was. [`CommandUser`](Self::CommandUser) names the user of each
+    /// command.
     #[strum(serialize = "Username")]
     User,
+    /// The password sent during this [`Part`](Self::Part) of the connection, and
+    /// empty if none was.
     #[strum(serialize = "Password")]
     Password,
     #[strum(serialize = "Command")]
@@ -537,7 +557,7 @@ pub enum FtpAttr {
     FileSha256,
     /// The user logged in when each command was issued, one value per command, in
     /// the order of `commands`. A command without a known user keeps its position
-    /// as an empty string. The user of the session is [`User`](Self::User).
+    /// as an empty string. [`User`](Self::User) is the one sent during this part.
     #[strum(serialize = "Command Username")]
     CommandUser,
     /// The device name of the sensor's input port as text, e.g. `0000:3b:00.0`.
@@ -553,6 +573,12 @@ pub enum FtpAttr {
     /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
     #[strum(serialize = "VLAN")]
     Vlan,
+    /// The number of this record among the records of its connection. It starts at
+    /// 1, and only a record with part 1 counts as a connection. The other
+    /// attributes of the event describe only this part of the connection: its
+    /// duration, packets, bytes and lists.
+    #[strum(serialize = "Part Number")]
+    Part,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -635,6 +661,12 @@ pub enum HttpAttr {
     /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
     #[strum(serialize = "VLAN")]
     Vlan,
+    /// The number of files that followed the last one in the lists that
+    /// [`Filenames`](Self::Filenames), [`MimeTypes`](Self::MimeTypes) and
+    /// [`FileSha256`](Self::FileSha256) read. 0 means that none was left out at the
+    /// end.
+    #[strum(serialize = "Omitted Files")]
+    OmittedFiles,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -746,6 +778,13 @@ pub enum LdapAttr {
     /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
     #[strum(serialize = "VLAN")]
     Vlan,
+    /// The number of operations that followed the last one in the lists that
+    /// [`Opcode`](Self::Opcode), [`Result`](Self::Result),
+    /// [`DiagnosticMessage`](Self::DiagnosticMessage), [`Object`](Self::Object),
+    /// [`Argument`](Self::Argument) and [`Times`](Self::Times) read. 0 means that
+    /// none was left out at the end.
+    #[strum(serialize = "Omitted Operations")]
+    OmittedOperations,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -795,6 +834,11 @@ pub enum MqttAttr {
     /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
     #[strum(serialize = "VLAN")]
     Vlan,
+    /// The number of entries that followed the last one in the lists that
+    /// [`Subscribe`](Self::Subscribe) and [`SubackReason`](Self::SubackReason)
+    /// read. 0 means that none was left out at the end.
+    #[strum(serialize = "Omitted Subscriptions")]
+    OmittedSubscriptions,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -836,6 +880,12 @@ pub enum NfsAttr {
     /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
     #[strum(serialize = "VLAN")]
     Vlan,
+    /// The number of this record among the records of its connection. It starts at
+    /// 1, and only a record with part 1 counts as a connection. The other
+    /// attributes of the event describe only this part of the connection: its
+    /// duration, packets, bytes and lists.
+    #[strum(serialize = "Part Number")]
+    Part,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -3391,6 +3441,7 @@ mod tests {
             "Input Port",
             "Channel VLAN",
             "VLAN",
+            "Omitted Files",
         ]);
         assert_display_names::<FtpAttr>(&[
             "Source IP",
@@ -3421,6 +3472,7 @@ mod tests {
             "Input Port",
             "Channel VLAN",
             "VLAN",
+            "Part Number",
         ]);
         assert_display_names::<SmtpAttr>(&[
             "Source IP",
@@ -3467,6 +3519,7 @@ mod tests {
             "Input Port",
             "Channel VLAN",
             "VLAN",
+            "Omitted Operations",
         ]);
         assert_display_names::<SmbAttr>(&[
             "Source IP",
@@ -3510,6 +3563,74 @@ mod tests {
             "Input Port",
             "Channel VLAN",
             "VLAN",
+        ]);
+        assert_display_names::<DceRpcAttr>(&[
+            "Source IP",
+            "Source Port",
+            "Destination IP",
+            "Destination Port",
+            "Protocol Number",
+            "Duration",
+            "Packets Sent",
+            "Packets Received",
+            "Layer 2 Bytes Sent",
+            "Layer 2 Bytes Received",
+            "Presentation Context ID",
+            "Abstract Syntax UUID",
+            "Abstract Syntax Major Version",
+            "Abstract Syntax Minor Version",
+            "Transfer Syntax UUID",
+            "Transfer Syntax Major Version",
+            "Transfer Syntax Minor Version",
+            "Presentation Context Result",
+            "Provider Rejection Reason",
+            "Request Context ID",
+            "Request Operation Number",
+            "Input Port",
+            "Channel VLAN",
+            "VLAN",
+            "Omitted Presentation Contexts",
+            "Omitted Requests",
+        ]);
+        assert_display_names::<MqttAttr>(&[
+            "Source IP",
+            "Source Port",
+            "Destination IP",
+            "Destination Port",
+            "Protocol Number",
+            "Duration",
+            "Packets Sent",
+            "Packets Received",
+            "Layer 2 Bytes Sent",
+            "Layer 2 Bytes Received",
+            "MQTT Protocol",
+            "Version",
+            "Client ID",
+            "Connection Acknowledgement Response",
+            "Subscription Request",
+            "Subscription Acknowledgement Response",
+            "Input Port",
+            "Channel VLAN",
+            "VLAN",
+            "Omitted Subscriptions",
+        ]);
+        assert_display_names::<NfsAttr>(&[
+            "Source IP",
+            "Source Port",
+            "Destination IP",
+            "Destination Port",
+            "Protocol Number",
+            "Duration",
+            "Packets Sent",
+            "Packets Received",
+            "Layer 2 Bytes Sent",
+            "Layer 2 Bytes Received",
+            "Read Files",
+            "Write Files",
+            "Input Port",
+            "Channel VLAN",
+            "VLAN",
+            "Part Number",
         ]);
     }
 
@@ -3645,6 +3766,16 @@ mod tests {
                 "VLAN",
                 RawEventAttrKind::Arp(ArpAttr::Vlan),
             ),
+            (
+                RawEventKind::Ftp,
+                "Part Number",
+                RawEventAttrKind::Ftp(FtpAttr::Part),
+            ),
+            (
+                RawEventKind::Nfs,
+                "Part Number",
+                RawEventAttrKind::Nfs(NfsAttr::Part),
+            ),
         ] {
             assert_eq!(
                 RawEventAttrKind::from_kind_and_attr_name(&kind, name).ok(),
@@ -3657,11 +3788,67 @@ mod tests {
             (RawEventKind::Smtp, "File SHA-256"),
             (RawEventKind::Conn, "Username"),
             (RawEventKind::Http, "Command Username"),
+            (RawEventKind::Conn, "Part Number"),
         ] {
             assert!(
                 RawEventAttrKind::from_kind_and_attr_name(&kind, name).is_err(),
                 "{kind:?} accepted {name:?}"
             );
+        }
+    }
+
+    #[test]
+    fn part_number_belongs_to_ftp_and_nfs_only() {
+        let accepting: Vec<RawEventKind> = all_kinds()
+            .into_iter()
+            .filter(|kind| RawEventAttrKind::from_kind_and_attr_name(kind, "Part Number").is_ok())
+            .collect();
+        assert_eq!(accepting.len(), 2, "{accepting:?}");
+        assert!(accepting.contains(&RawEventKind::Ftp));
+        assert!(accepting.contains(&RawEventKind::Nfs));
+    }
+
+    #[test]
+    fn omitted_count_names_belong_to_their_kind_only() {
+        for (owner, name, expected) in [
+            (
+                RawEventKind::DceRpc,
+                "Omitted Presentation Contexts",
+                RawEventAttrKind::DceRpc(DceRpcAttr::OmittedContexts),
+            ),
+            (
+                RawEventKind::DceRpc,
+                "Omitted Requests",
+                RawEventAttrKind::DceRpc(DceRpcAttr::OmittedRequests),
+            ),
+            (
+                RawEventKind::Ldap,
+                "Omitted Operations",
+                RawEventAttrKind::Ldap(LdapAttr::OmittedOperations),
+            ),
+            (
+                RawEventKind::Mqtt,
+                "Omitted Subscriptions",
+                RawEventAttrKind::Mqtt(MqttAttr::OmittedSubscriptions),
+            ),
+            (
+                RawEventKind::Http,
+                "Omitted Files",
+                RawEventAttrKind::Http(HttpAttr::OmittedFiles),
+            ),
+        ] {
+            assert_eq!(
+                RawEventAttrKind::from_kind_and_attr_name(&owner, name).ok(),
+                Some(expected),
+                "{owner:?} parsed {name:?} wrongly"
+            );
+            // `all_kinds` includes `Conn`.
+            for kind in all_kinds().into_iter().filter(|kind| *kind != owner) {
+                assert!(
+                    RawEventAttrKind::from_kind_and_attr_name(&kind, name).is_err(),
+                    "{kind:?} accepted {name:?}"
+                );
+            }
         }
     }
 
@@ -4427,7 +4614,8 @@ mod tests {
             mime_types => MimeTypes,
             body => Body,
             state => State,
-            file_sha256 => FileSha256;
+            file_sha256 => FileSha256,
+            omitted_files => OmittedFiles;
             nested: origin: CaptureOrigin {
                 input_port => InputPort,
                 channel_vlan => ChannelVlan,
@@ -4454,7 +4642,8 @@ mod tests {
             orig_l2_bytes => OrigL2Bytes,
             resp_l2_bytes => RespL2Bytes,
             user => User,
-            password => Password;
+            password => Password,
+            part => Part;
             nested: commands: FtpCommand {
                 command => Command,
                 reply_code => ReplyCode,
@@ -4523,7 +4712,8 @@ mod tests {
             diagnostic_message => DiagnosticMessage,
             object => Object,
             argument => Argument,
-            times => Times;
+            times => Times,
+            omitted_operations => OmittedOperations;
             nested: origin: CaptureOrigin {
                 input_port => InputPort,
                 channel_vlan => ChannelVlan,
@@ -4578,5 +4768,125 @@ mod tests {
             };
             no_attr: start_time
         });
+
+        assert_fields!(Mqtt => MqttAttr {
+            orig_addr => SrcAddr,
+            orig_port => SrcPort,
+            resp_addr => DstAddr,
+            resp_port => DstPort,
+            proto => Proto,
+            duration => Duration,
+            orig_pkts => OrigPkts,
+            resp_pkts => RespPkts,
+            orig_l2_bytes => OrigL2Bytes,
+            resp_l2_bytes => RespL2Bytes,
+            protocol => Protocol,
+            version => Version,
+            client_id => ClientId,
+            connack_reason => ConnackReason,
+            subscribe => Subscribe,
+            suback_reason => SubackReason,
+            omitted_subscriptions => OmittedSubscriptions;
+            nested: origin: CaptureOrigin {
+                input_port => InputPort,
+                channel_vlan => ChannelVlan,
+                vlan => Vlan,
+            };
+            no_attr: start_time
+        });
+
+        assert_fields!(Nfs => NfsAttr {
+            orig_addr => SrcAddr,
+            orig_port => SrcPort,
+            resp_addr => DstAddr,
+            resp_port => DstPort,
+            proto => Proto,
+            duration => Duration,
+            orig_pkts => OrigPkts,
+            resp_pkts => RespPkts,
+            orig_l2_bytes => OrigL2Bytes,
+            resp_l2_bytes => RespL2Bytes,
+            read_files => ReadFiles,
+            write_files => WriteFiles,
+            part => Part;
+            nested: origin: CaptureOrigin {
+                input_port => InputPort,
+                channel_vlan => ChannelVlan,
+                vlan => Vlan,
+            };
+            no_attr: start_time
+        });
+    }
+
+    /// `assert_fields!` maps a body field to one attribute, but `request` of
+    /// `DceRpc` has two, so its fields are matched here. The patterns have no
+    /// `..`, so a missing, extra or misspelled field fails to compile.
+    #[test]
+    fn dce_rpc_attrs_match_body_fields() {
+        let _ = |body: &raw_event::DceRpc| {
+            let raw_event::DceRpc {
+                orig_addr: _,
+                orig_port: _,
+                resp_addr: _,
+                resp_port: _,
+                proto: _,
+                start_time: _,
+                duration: _,
+                orig_pkts: _,
+                resp_pkts: _,
+                orig_l2_bytes: _,
+                resp_l2_bytes: _,
+                context: _,
+                request: _,
+                omitted_contexts: _,
+                omitted_requests: _,
+                origin: _,
+            } = body;
+        };
+        let _ = |context: &raw_event::DceRpcContext| {
+            let raw_event::DceRpcContext {
+                id: _,
+                abstract_syntax: _,
+                abstract_major: _,
+                abstract_minor: _,
+                transfer_syntax: _,
+                transfer_major: _,
+                transfer_minor: _,
+                acceptance: _,
+                reason: _,
+            } = context;
+        };
+        assert_same_variants(&[
+            DceRpcAttr::SrcAddr,
+            DceRpcAttr::SrcPort,
+            DceRpcAttr::DstAddr,
+            DceRpcAttr::DstPort,
+            DceRpcAttr::Proto,
+            DceRpcAttr::Duration,
+            DceRpcAttr::OrigPkts,
+            DceRpcAttr::RespPkts,
+            DceRpcAttr::OrigL2Bytes,
+            DceRpcAttr::RespL2Bytes,
+            // `context`
+            DceRpcAttr::ContextId,
+            DceRpcAttr::AbstractSyntax,
+            DceRpcAttr::AbstractMajor,
+            DceRpcAttr::AbstractMinor,
+            DceRpcAttr::TransferSyntax,
+            DceRpcAttr::TransferMajor,
+            DceRpcAttr::TransferMinor,
+            DceRpcAttr::Acceptance,
+            DceRpcAttr::Reason,
+            // `request`
+            DceRpcAttr::RequestContextId,
+            DceRpcAttr::RequestOpnum,
+            // `omitted_contexts` and `omitted_requests`
+            DceRpcAttr::OmittedContexts,
+            DceRpcAttr::OmittedRequests,
+            // `origin`
+            DceRpcAttr::InputPort,
+            DceRpcAttr::ChannelVlan,
+            DceRpcAttr::Vlan,
+        ]);
     }
 }
