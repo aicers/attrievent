@@ -65,6 +65,11 @@ pub enum RawEventAttrKind {
     Arp(ArpAttr),
     HostState(HostStateAttr),
     EndpointVerdict(EndpointVerdictAttr),
+    MacosProcessExec(MacosProcessExecAttr),
+    MacosProcessExit(MacosProcessExitAttr),
+    MacosFile(MacosFileAttr),
+    MacosNetwork(MacosNetworkAttr),
+    MacosEvent(MacosEventAttr),
 }
 
 impl RawEventAttrKind {
@@ -159,6 +164,11 @@ impl RawEventAttrKind {
             RawEventKind::Arp => handle_attr!(ArpAttr, Arp),
             RawEventKind::HostState => handle_attr!(HostStateAttr, HostState),
             RawEventKind::EndpointVerdict => handle_attr!(EndpointVerdictAttr, EndpointVerdict),
+            RawEventKind::MacosProcessExec => handle_attr!(MacosProcessExecAttr, MacosProcessExec),
+            RawEventKind::MacosProcessExit => handle_attr!(MacosProcessExitAttr, MacosProcessExit),
+            RawEventKind::MacosFile => handle_attr!(MacosFileAttr, MacosFile),
+            RawEventKind::MacosNetwork => handle_attr!(MacosNetworkAttr, MacosNetwork),
+            RawEventKind::MacosEvent => handle_attr!(MacosEventAttr, MacosEvent),
         };
         parse_result.map_err(|e| anyhow!("Unknown attribute name: {e}"))
     }
@@ -2648,6 +2658,41 @@ impl FromStr for EndpointVerdictRecordAttr {
     }
 }
 
+/// The empty attribute set for a macOS process execution or fork.
+///
+/// No attributes are defined for this kind yet, so every attribute name is
+/// rejected.
+#[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
+pub enum MacosProcessExecAttr {}
+
+/// The empty attribute set for a macOS process exit.
+///
+/// No attributes are defined for this kind yet, so every attribute name is
+/// rejected.
+#[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
+pub enum MacosProcessExitAttr {}
+
+/// The empty attribute set for a macOS file creation, rename or deletion.
+///
+/// No attributes are defined for this kind yet, so every attribute name is
+/// rejected.
+#[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
+pub enum MacosFileAttr {}
+
+/// The empty attribute set for a macOS network connection or DNS query.
+///
+/// No attributes are defined for this kind yet, so every attribute name is
+/// rejected.
+#[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
+pub enum MacosNetworkAttr {}
+
+/// The empty attribute set for a macOS endpoint event of any other kind.
+///
+/// No attributes are defined for this kind yet, so every attribute name is
+/// rejected.
+#[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
+pub enum MacosEventAttr {}
+
 #[cfg(test)]
 mod tests {
     use std::fmt::{Debug, Display};
@@ -2658,7 +2703,16 @@ mod tests {
     use super::*;
 
     const INVALID_ATTR_FIELD_NAME: &str = "invalid-attr-field";
-    const RAW_EVENT_KIND_COUNT: usize = 52;
+    const RAW_EVENT_KIND_COUNT: usize = 57;
+    /// The kinds whose attribute enum is empty.
+    const KINDS_WITHOUT_ATTRS: [RawEventKind; 6] = [
+        RawEventKind::HostState,
+        RawEventKind::MacosProcessExec,
+        RawEventKind::MacosProcessExit,
+        RawEventKind::MacosFile,
+        RawEventKind::MacosNetwork,
+        RawEventKind::MacosEvent,
+    ];
     const NETWORK_KIND_COUNT: usize = 21;
     const HOST_HEADER_VARIANT: &str = "Endpoint";
     const HOST_HEADER_NAMES: [&str; 2] = ["Endpoint", "endpoint"];
@@ -2968,9 +3022,9 @@ mod tests {
 
     /// Asserts that every display name of `A` parses, for `kind`, to the
     /// matching variant wrapped by `wrap`, that the display names are
-    /// unique (and empty only for `HostState`), that unknown and empty names
-    /// are rejected, and that no variant stands for the host header.
-    /// Returns the display names.
+    /// unique (and empty only for `KINDS_WITHOUT_ATTRS`), that unknown and
+    /// empty names are rejected, and that no variant stands for the host
+    /// header. Returns the display names.
     fn assert_attr_names_parse<A>(
         kind: RawEventKind,
         wrap: fn(A) -> RawEventAttrKind,
@@ -2987,8 +3041,8 @@ mod tests {
         attrs: Vec<A>,
     ) -> Vec<String> {
         let mut names: Vec<String> = attrs.iter().map(ToString::to_string).collect();
-        if kind == RawEventKind::HostState {
-            assert!(names.is_empty(), "HostState must have no attributes");
+        if KINDS_WITHOUT_ATTRS.contains(&kind) {
+            assert!(names.is_empty(), "{kind:?} must have no attributes");
         } else {
             assert!(!names.is_empty(), "{kind:?} has no attributes");
         }
@@ -3027,6 +3081,7 @@ mod tests {
     /// Checks the attribute names of `kind` and returns them. The match has
     /// one arm per kind and no wildcard, so a kind without a check fails to
     /// compile.
+    #[allow(clippy::too_many_lines)] // One arm per kind.
     fn check_kind(kind: RawEventKind) -> Vec<String> {
         match kind {
             RawEventKind::Conn => assert_attr_names_parse(kind, RawEventAttrKind::Conn),
@@ -3121,6 +3176,17 @@ mod tests {
                 RawEventAttrKind::EndpointVerdict,
                 EndpointVerdictAttr::iter().collect(),
             ),
+            RawEventKind::MacosProcessExec => {
+                assert_attr_names_parse(kind, RawEventAttrKind::MacosProcessExec)
+            }
+            RawEventKind::MacosProcessExit => {
+                assert_attr_names_parse(kind, RawEventAttrKind::MacosProcessExit)
+            }
+            RawEventKind::MacosFile => assert_attr_names_parse(kind, RawEventAttrKind::MacosFile),
+            RawEventKind::MacosNetwork => {
+                assert_attr_names_parse(kind, RawEventAttrKind::MacosNetwork)
+            }
+            RawEventKind::MacosEvent => assert_attr_names_parse(kind, RawEventAttrKind::MacosEvent),
         }
     }
 
