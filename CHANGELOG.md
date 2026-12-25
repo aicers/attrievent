@@ -5,6 +5,12 @@ file is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and
 this project adheres to [Semantic
 Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.28.0](https://github.com/aicers/attrievent/compare/0.27.0...0.28.0) - 2026-12-25
+
+### Added
+
+- [**breaking**] add part number and omitted-entry count attributes for network events ([#154](https://github.com/aicers/attrievent/pull/154))
+
 ## [0.27.0](https://github.com/aicers/attrievent/compare/0.26.0...0.27.0) - 2026-12-25
 
 ### Other
