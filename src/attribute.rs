@@ -2658,40 +2658,239 @@ impl FromStr for EndpointVerdictRecordAttr {
     }
 }
 
-/// The empty attribute set for a macOS process execution or fork.
+/// The attributes of a `MacosProcessExec` raw event, one per field of
+/// [`review_protocol::types::raw_event::MacosProcessExec`] except the host
+/// header `endpoint`, which has no attribute.
 ///
-/// No attributes are defined for this kind yet, so every attribute name is
-/// rejected.
+/// An attribute whose field is absent (`None`) has no value. It must not read
+/// as an empty string, `false` or 0.
+///
+/// Text, booleans and integers are read as they are in the body.
+/// [`PreviousProcessKey`](Self::PreviousProcessKey),
+/// [`ParentProcessKey`](Self::ParentProcessKey) and
+/// [`ResponsibleProcessKey`](Self::ResponsibleProcessKey) are read as lowercase
+/// hexadecimal text. [`Args`](Self::Args) is a single list attribute with one
+/// string per argument; its field is an empty list when absent. This enum
+/// computes no attribute values.
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
-pub enum MacosProcessExecAttr {}
+pub enum MacosProcessExecAttr {
+    #[strum(serialize = "Action")]
+    Action,
+    #[strum(serialize = "Process ID")]
+    ProcessId,
+    #[strum(serialize = "Image")]
+    Image,
+    #[strum(serialize = "Signing ID")]
+    SigningId,
+    #[strum(serialize = "Team ID")]
+    TeamId,
+    #[strum(serialize = "Platform Binary")]
+    PlatformBinary,
+    #[strum(serialize = "User ID")]
+    UserId,
+    #[strum(serialize = "User")]
+    User,
+    #[strum(serialize = "Command Line")]
+    CommandLine,
+    #[strum(serialize = "Arguments")]
+    Args,
+    #[strum(serialize = "Arguments Truncated")]
+    ArgsTruncated,
+    #[strum(serialize = "Current Directory")]
+    CurrentDirectory,
+    #[strum(serialize = "Script Path")]
+    ScriptPath,
+    #[strum(serialize = "TTY")]
+    Tty,
+    #[strum(serialize = "CDHash")]
+    Cdhash,
+    #[strum(serialize = "SHA-256")]
+    Sha256,
+    #[strum(serialize = "Quarantined")]
+    Quarantined,
+    #[strum(serialize = "Previous Process Key")]
+    PreviousProcessKey,
+    #[strum(serialize = "Parent Process Key")]
+    ParentProcessKey,
+    #[strum(serialize = "Parent Process ID")]
+    ParentProcessId,
+    #[strum(serialize = "Parent Image")]
+    ParentImage,
+    #[strum(serialize = "Parent Command Line")]
+    ParentCommandLine,
+    #[strum(serialize = "Responsible Process Key")]
+    ResponsibleProcessKey,
+    #[strum(serialize = "Responsible Image")]
+    ResponsibleImage,
+}
 
-/// The empty attribute set for a macOS process exit.
+/// The attributes of a `MacosProcessExit` raw event, one per field of
+/// [`review_protocol::types::raw_event::MacosProcessExit`] except the host
+/// header `endpoint`, which has no attribute.
 ///
-/// No attributes are defined for this kind yet, so every attribute name is
-/// rejected.
+/// An attribute whose field is absent (`None`) has no value. It must not read
+/// as an empty string, `false` or 0.
+///
+/// Text, booleans and integers are read as they are in the body.
+/// [`ExitCode`](Self::ExitCode) and [`Signal`](Self::Signal) are signed. This
+/// enum computes no attribute values.
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
-pub enum MacosProcessExitAttr {}
+pub enum MacosProcessExitAttr {
+    #[strum(serialize = "Action")]
+    Action,
+    #[strum(serialize = "Process ID")]
+    ProcessId,
+    #[strum(serialize = "Image")]
+    Image,
+    #[strum(serialize = "Signing ID")]
+    SigningId,
+    #[strum(serialize = "Team ID")]
+    TeamId,
+    #[strum(serialize = "Platform Binary")]
+    PlatformBinary,
+    #[strum(serialize = "User ID")]
+    UserId,
+    #[strum(serialize = "User")]
+    User,
+    #[strum(serialize = "Exit Code")]
+    ExitCode,
+    #[strum(serialize = "Signal")]
+    Signal,
+}
 
-/// The empty attribute set for a macOS file creation, rename or deletion.
+/// The attributes of a `MacosFile` raw event, one per field of
+/// [`review_protocol::types::raw_event::MacosFile`] except the host header
+/// `endpoint`, which has no attribute.
 ///
-/// No attributes are defined for this kind yet, so every attribute name is
-/// rejected.
+/// An attribute whose field is absent (`None`) has no value. It must not read
+/// as an empty string, `false` or 0.
+///
+/// Text, booleans and integers are read as they are in the body. This enum
+/// computes no attribute values.
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
-pub enum MacosFileAttr {}
+pub enum MacosFileAttr {
+    #[strum(serialize = "Action")]
+    Action,
+    #[strum(serialize = "Process ID")]
+    ProcessId,
+    #[strum(serialize = "Image")]
+    Image,
+    #[strum(serialize = "Signing ID")]
+    SigningId,
+    #[strum(serialize = "Team ID")]
+    TeamId,
+    #[strum(serialize = "Platform Binary")]
+    PlatformBinary,
+    #[strum(serialize = "User ID")]
+    UserId,
+    #[strum(serialize = "User")]
+    User,
+    #[strum(serialize = "Target Filename")]
+    TargetFilename,
+    #[strum(serialize = "Previous Filename")]
+    PreviousFilename,
+}
 
-/// The empty attribute set for a macOS network connection or DNS query.
+/// The attributes of a `MacosNetwork` raw event, one per field of
+/// [`review_protocol::types::raw_event::MacosNetwork`] except the host
+/// header `endpoint`, which has no attribute.
 ///
-/// No attributes are defined for this kind yet, so every attribute name is
-/// rejected.
+/// An attribute whose field is absent (`None`) has no value. It must not read
+/// as an empty string, `false` or 0.
+///
+/// Text, booleans, integers and IP addresses are read as they are in the body.
+/// [`FlowId`](Self::FlowId) is read as lowercase hyphenated UUID text.
+/// [`EndedAt`](Self::EndedAt) is an integer in nanoseconds since the Unix epoch.
+/// This enum computes no attribute values.
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
-pub enum MacosNetworkAttr {}
+pub enum MacosNetworkAttr {
+    #[strum(serialize = "Action")]
+    Action,
+    #[strum(serialize = "Flow ID")]
+    FlowId,
+    #[strum(serialize = "Process ID")]
+    ProcessId,
+    #[strum(serialize = "Image")]
+    Image,
+    #[strum(serialize = "Signing ID")]
+    SigningId,
+    #[strum(serialize = "Team ID")]
+    TeamId,
+    #[strum(serialize = "Platform Binary")]
+    PlatformBinary,
+    #[strum(serialize = "User ID")]
+    UserId,
+    #[strum(serialize = "User")]
+    User,
+    #[strum(serialize = "Via Process ID")]
+    ViaProcessId,
+    #[strum(serialize = "Via Image")]
+    ViaImage,
+    #[strum(serialize = "Protocol Number")]
+    Protocol,
+    #[strum(serialize = "Initiated")]
+    Initiated,
+    #[strum(serialize = "Local IP")]
+    LocalIp,
+    #[strum(serialize = "Local Port")]
+    LocalPort,
+    #[strum(serialize = "Remote IP")]
+    RemoteIp,
+    #[strum(serialize = "Remote Port")]
+    RemotePort,
+    #[strum(serialize = "Remote Hostname")]
+    RemoteHostname,
+    #[strum(serialize = "DNS Query")]
+    DnsQuery,
+    #[strum(serialize = "DNS Count")]
+    DnsCount,
+    #[strum(serialize = "End Time")]
+    EndedAt,
+    #[strum(serialize = "Bytes In")]
+    BytesIn,
+    #[strum(serialize = "Bytes Out")]
+    BytesOut,
+}
 
-/// The empty attribute set for a macOS endpoint event of any other kind.
+/// The attributes of a `MacosEvent` raw event, one per field of
+/// [`review_protocol::types::raw_event::MacosEvent`] except the host header
+/// `endpoint`, which has no attribute.
 ///
-/// No attributes are defined for this kind yet, so every attribute name is
-/// rejected.
+/// An attribute whose field is absent (`None`) has no value. It must not read
+/// as an empty string, `false` or 0.
+///
+/// Text, booleans and integers are read as they are in the body.
+/// [`Fields`](Self::Fields) is a single list attribute, not one attribute per
+/// name; its field is an empty list when absent. Each
+/// [`review_protocol::types::raw_event::LogField`] is read as `name=value`, in
+/// stored order and with repeated names kept, by the same rule as
+/// [`EtwAttr::Properties`]: text as is and bytes as lowercase hex. This enum
+/// computes no attribute values.
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
-pub enum MacosEventAttr {}
+pub enum MacosEventAttr {
+    #[strum(serialize = "Senta Kind")]
+    SentaKind,
+    #[strum(serialize = "Event")]
+    Event,
+    #[strum(serialize = "Process ID")]
+    ProcessId,
+    #[strum(serialize = "Image")]
+    Image,
+    #[strum(serialize = "Signing ID")]
+    SigningId,
+    #[strum(serialize = "Team ID")]
+    TeamId,
+    #[strum(serialize = "Platform Binary")]
+    PlatformBinary,
+    #[strum(serialize = "User ID")]
+    UserId,
+    #[strum(serialize = "User")]
+    User,
+    #[strum(serialize = "Submitter Image")]
+    SubmitterImage,
+    #[strum(serialize = "Fields")]
+    Fields,
+}
 
 #[cfg(test)]
 mod tests {
@@ -2705,14 +2904,7 @@ mod tests {
     const INVALID_ATTR_FIELD_NAME: &str = "invalid-attr-field";
     const RAW_EVENT_KIND_COUNT: usize = 57;
     /// The kinds whose attribute enum is empty.
-    const KINDS_WITHOUT_ATTRS: [RawEventKind; 6] = [
-        RawEventKind::HostState,
-        RawEventKind::MacosProcessExec,
-        RawEventKind::MacosProcessExit,
-        RawEventKind::MacosFile,
-        RawEventKind::MacosNetwork,
-        RawEventKind::MacosEvent,
-    ];
+    const KINDS_WITHOUT_ATTRS: [RawEventKind; 1] = [RawEventKind::HostState];
     const NETWORK_KIND_COUNT: usize = 21;
     const HOST_HEADER_VARIANT: &str = "Endpoint";
     const HOST_HEADER_NAMES: [&str; 2] = ["Endpoint", "endpoint"];
@@ -3411,6 +3603,98 @@ mod tests {
     }
 
     #[test]
+    fn macos_attrs_have_exact_display_names() {
+        assert_display_names::<MacosProcessExecAttr>(&[
+            "Action",
+            "Process ID",
+            "Image",
+            "Signing ID",
+            "Team ID",
+            "Platform Binary",
+            "User ID",
+            "User",
+            "Command Line",
+            "Arguments",
+            "Arguments Truncated",
+            "Current Directory",
+            "Script Path",
+            "TTY",
+            "CDHash",
+            "SHA-256",
+            "Quarantined",
+            "Previous Process Key",
+            "Parent Process Key",
+            "Parent Process ID",
+            "Parent Image",
+            "Parent Command Line",
+            "Responsible Process Key",
+            "Responsible Image",
+        ]);
+        assert_display_names::<MacosProcessExitAttr>(&[
+            "Action",
+            "Process ID",
+            "Image",
+            "Signing ID",
+            "Team ID",
+            "Platform Binary",
+            "User ID",
+            "User",
+            "Exit Code",
+            "Signal",
+        ]);
+        assert_display_names::<MacosFileAttr>(&[
+            "Action",
+            "Process ID",
+            "Image",
+            "Signing ID",
+            "Team ID",
+            "Platform Binary",
+            "User ID",
+            "User",
+            "Target Filename",
+            "Previous Filename",
+        ]);
+        assert_display_names::<MacosNetworkAttr>(&[
+            "Action",
+            "Flow ID",
+            "Process ID",
+            "Image",
+            "Signing ID",
+            "Team ID",
+            "Platform Binary",
+            "User ID",
+            "User",
+            "Via Process ID",
+            "Via Image",
+            "Protocol Number",
+            "Initiated",
+            "Local IP",
+            "Local Port",
+            "Remote IP",
+            "Remote Port",
+            "Remote Hostname",
+            "DNS Query",
+            "DNS Count",
+            "End Time",
+            "Bytes In",
+            "Bytes Out",
+        ]);
+        assert_display_names::<MacosEventAttr>(&[
+            "Senta Kind",
+            "Event",
+            "Process ID",
+            "Image",
+            "Signing ID",
+            "Team ID",
+            "Platform Binary",
+            "User ID",
+            "User",
+            "Submitter Image",
+            "Fields",
+        ]);
+    }
+
+    #[test]
     #[allow(clippy::too_many_lines)]
     fn network_attrs_have_exact_display_names() {
         assert_display_names::<ConnAttr>(&[
@@ -4024,6 +4308,87 @@ mod tests {
     }
 
     #[test]
+    fn macos_shared_names_resolve_to_each_kinds_own_variant() {
+        macro_rules! check_shared {
+            ($name:literal, $variant:ident: $($kind:ident => $attr:ident),+ $(,)?) => {$(
+                assert_eq!(
+                    RawEventAttrKind::from_kind_and_attr_name(&RawEventKind::$kind, $name).ok(),
+                    Some(RawEventAttrKind::$kind($attr::$variant))
+                );
+            )+};
+        }
+        check_shared!("Action", Action:
+            MacosProcessExec => MacosProcessExecAttr,
+            MacosProcessExit => MacosProcessExitAttr,
+            MacosFile => MacosFileAttr,
+            MacosNetwork => MacosNetworkAttr,
+        );
+        check_shared!("Process ID", ProcessId:
+            ProcessCreate => ProcessCreateAttr,
+            Amsi => AmsiAttr,
+            MacosProcessExec => MacosProcessExecAttr,
+            MacosProcessExit => MacosProcessExitAttr,
+            MacosFile => MacosFileAttr,
+            MacosNetwork => MacosNetworkAttr,
+            MacosEvent => MacosEventAttr,
+        );
+        check_shared!("Image", Image:
+            ProcessCreate => ProcessCreateAttr,
+            MacosProcessExec => MacosProcessExecAttr,
+            MacosProcessExit => MacosProcessExitAttr,
+            MacosFile => MacosFileAttr,
+            MacosNetwork => MacosNetworkAttr,
+            MacosEvent => MacosEventAttr,
+        );
+        check_shared!("Fields", Fields:
+            Journald => JournaldAttr,
+            MacosEvent => MacosEventAttr,
+        );
+    }
+
+    #[test]
+    fn macos_kinds_reject_names_they_do_not_have() {
+        for (kind, name) in [
+            (RawEventKind::MacosProcessExec, "Exit Code"),
+            (RawEventKind::MacosProcessExec, "Process GUID"),
+            (RawEventKind::MacosProcessExit, "Command Line"),
+            (RawEventKind::MacosFile, "Flow ID"),
+            (RawEventKind::MacosNetwork, "Target Filename"),
+            (RawEventKind::MacosNetwork, "Source IP"),
+            (RawEventKind::MacosEvent, "Action"),
+            (RawEventKind::MacosEvent, "Properties"),
+            (RawEventKind::ProcessCreate, "Signing ID"),
+            (RawEventKind::Journald, "Senta Kind"),
+        ] {
+            assert!(
+                RawEventAttrKind::from_kind_and_attr_name(&kind, name).is_err(),
+                "{kind:?} accepted {name:?}"
+            );
+        }
+        for kind in [
+            RawEventKind::MacosProcessExec,
+            RawEventKind::MacosProcessExit,
+            RawEventKind::MacosFile,
+            RawEventKind::MacosNetwork,
+            RawEventKind::MacosEvent,
+        ] {
+            for name in [
+                INVALID_ATTR_FIELD_NAME,
+                "",
+                "image",
+                "Image ",
+                "Endpoint",
+                "endpoint",
+            ] {
+                assert!(
+                    RawEventAttrKind::from_kind_and_attr_name(&kind, name).is_err(),
+                    "{kind:?} accepted {name:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn attr_name_of_another_kind_is_rejected() {
         assert!(
             RawEventAttrKind::from_kind_and_attr_name(
@@ -4576,6 +4941,103 @@ mod tests {
                 channel_vlan => ChannelVlan,
                 vlan => Vlan,
             }
+        });
+    }
+
+    #[test]
+    fn macos_attr_enums_match_body_fields() {
+        assert_fields!(MacosProcessExec => MacosProcessExecAttr {
+            action => Action,
+            process_id => ProcessId,
+            image => Image,
+            signing_id => SigningId,
+            team_id => TeamId,
+            platform_binary => PlatformBinary,
+            user_id => UserId,
+            user => User,
+            command_line => CommandLine,
+            args => Args,
+            args_truncated => ArgsTruncated,
+            current_directory => CurrentDirectory,
+            script_path => ScriptPath,
+            tty => Tty,
+            cdhash => Cdhash,
+            sha256 => Sha256,
+            quarantined => Quarantined,
+            previous_process_key => PreviousProcessKey,
+            parent_process_key => ParentProcessKey,
+            parent_process_id => ParentProcessId,
+            parent_image => ParentImage,
+            parent_command_line => ParentCommandLine,
+            responsible_process_key => ResponsibleProcessKey,
+            responsible_image => ResponsibleImage;
+            no_attr: endpoint
+        });
+        assert_fields!(MacosProcessExit => MacosProcessExitAttr {
+            action => Action,
+            process_id => ProcessId,
+            image => Image,
+            signing_id => SigningId,
+            team_id => TeamId,
+            platform_binary => PlatformBinary,
+            user_id => UserId,
+            user => User,
+            exit_code => ExitCode,
+            signal => Signal;
+            no_attr: endpoint
+        });
+        assert_fields!(MacosFile => MacosFileAttr {
+            action => Action,
+            process_id => ProcessId,
+            image => Image,
+            signing_id => SigningId,
+            team_id => TeamId,
+            platform_binary => PlatformBinary,
+            user_id => UserId,
+            user => User,
+            target_filename => TargetFilename,
+            previous_filename => PreviousFilename;
+            no_attr: endpoint
+        });
+        assert_fields!(MacosNetwork => MacosNetworkAttr {
+            action => Action,
+            flow_id => FlowId,
+            process_id => ProcessId,
+            image => Image,
+            signing_id => SigningId,
+            team_id => TeamId,
+            platform_binary => PlatformBinary,
+            user_id => UserId,
+            user => User,
+            via_process_id => ViaProcessId,
+            via_image => ViaImage,
+            protocol => Protocol,
+            initiated => Initiated,
+            local_ip => LocalIp,
+            local_port => LocalPort,
+            remote_ip => RemoteIp,
+            remote_port => RemotePort,
+            remote_hostname => RemoteHostname,
+            dns_query => DnsQuery,
+            dns_count => DnsCount,
+            ended_at => EndedAt,
+            bytes_in => BytesIn,
+            bytes_out => BytesOut;
+            no_attr: endpoint
+        });
+        assert_fields!(MacosEvent => MacosEventAttr {
+            senta_kind => SentaKind,
+            event => Event,
+            process_id => ProcessId,
+            image => Image,
+            signing_id => SigningId,
+            team_id => TeamId,
+            platform_binary => PlatformBinary,
+            user_id => UserId,
+            user => User,
+            submitter_image => SubmitterImage,
+            fields => Fields;
+            no_attr: endpoint
         });
     }
 
