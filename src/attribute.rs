@@ -70,6 +70,8 @@ pub enum RawEventAttrKind {
     MacosFile(MacosFileAttr),
     MacosNetwork(MacosNetworkAttr),
     MacosEvent(MacosEventAttr),
+    Dhcpv6(Dhcpv6Attr),
+    Ndp(NdpAttr),
 }
 
 impl RawEventAttrKind {
@@ -163,6 +165,8 @@ impl RawEventAttrKind {
             RawEventKind::Auditd => handle_attr!(AuditdAttr, Auditd),
             RawEventKind::Arp => handle_attr!(ArpAttr, Arp),
             RawEventKind::HostState => handle_attr!(HostStateAttr, HostState),
+            RawEventKind::Dhcpv6 => handle_attr!(Dhcpv6Attr, Dhcpv6),
+            RawEventKind::Ndp => handle_attr!(NdpAttr, Ndp),
             RawEventKind::EndpointVerdict => handle_attr!(EndpointVerdictAttr, EndpointVerdict),
             RawEventKind::MacosProcessExec => handle_attr!(MacosProcessExecAttr, MacosProcessExec),
             RawEventKind::MacosProcessExit => handle_attr!(MacosProcessExitAttr, MacosProcessExit),
@@ -2331,6 +2335,18 @@ pub enum ArpAttr {
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
 pub enum HostStateAttr {}
 
+/// The empty attribute set for a `DHCPv6` subject detection.
+///
+/// This kind has no raw event body, so there are no attributes to test.
+#[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
+pub enum Dhcpv6Attr {}
+
+/// The empty attribute set for an IPv6 neighbor discovery subject detection.
+///
+/// This kind has no raw event body, so there are no attributes to test.
+#[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
+pub enum NdpAttr {}
+
 /// An attribute of a non-summary endpoint verdict, with rule metadata flattened.
 ///
 /// The host header `endpoint` has no attribute. Neither do `minute` and `dropped`,
@@ -2902,9 +2918,13 @@ mod tests {
     use super::*;
 
     const INVALID_ATTR_FIELD_NAME: &str = "invalid-attr-field";
-    const RAW_EVENT_KIND_COUNT: usize = 57;
+    const RAW_EVENT_KIND_COUNT: usize = 59;
     /// The kinds whose attribute enum is empty.
-    const KINDS_WITHOUT_ATTRS: [RawEventKind; 1] = [RawEventKind::HostState];
+    const KINDS_WITHOUT_ATTRS: [RawEventKind; 3] = [
+        RawEventKind::HostState,
+        RawEventKind::Dhcpv6,
+        RawEventKind::Ndp,
+    ];
     const NETWORK_KIND_COUNT: usize = 21;
     const HOST_HEADER_VARIANT: &str = "Endpoint";
     const HOST_HEADER_NAMES: [&str; 2] = ["Endpoint", "endpoint"];
@@ -3363,6 +3383,8 @@ mod tests {
             RawEventKind::Auditd => assert_attr_names_parse(kind, RawEventAttrKind::Auditd),
             RawEventKind::Arp => assert_attr_names_parse(kind, RawEventAttrKind::Arp),
             RawEventKind::HostState => assert_attr_names_parse(kind, RawEventAttrKind::HostState),
+            RawEventKind::Dhcpv6 => assert_attr_names_parse(kind, RawEventAttrKind::Dhcpv6),
+            RawEventKind::Ndp => assert_attr_names_parse(kind, RawEventAttrKind::Ndp),
             RawEventKind::EndpointVerdict => assert_attr_values_parse(
                 kind,
                 RawEventAttrKind::EndpointVerdict,
