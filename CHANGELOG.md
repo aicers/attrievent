@@ -5,6 +5,12 @@ file is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and
 this project adheres to [Semantic
 Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.37.0](https://github.com/aicers/attrievent/compare/0.36.0...0.37.0) - 2026-12-27
+
+### Added
+
+- [**breaking**] handle bodyless DHCPv6 and NDP detections ([#180](https://github.com/aicers/attrievent/pull/180))
+
 ## [0.36.0](https://github.com/aicers/attrievent/compare/0.35.0...0.36.0) - 2026-12-27
 
 ### Other
