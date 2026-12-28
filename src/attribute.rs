@@ -369,6 +369,12 @@ pub enum DhcpAttr {
     Vlan,
 }
 
+/// Attributes of a DCE/RPC record.
+///
+/// Inside an SMB pipe, each record covers that open pipe rather than a
+/// connection, and the pipe may have several records. Addresses and ports are
+/// those of its SMB connection; both packet counts and both layer-2 byte counts
+/// are 0. Duration spans the first through last DCE/RPC message in the record.
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
 pub enum DceRpcAttr {
     #[strum(serialize = "Source IP")]
@@ -391,6 +397,9 @@ pub enum DceRpcAttr {
     OrigL2Bytes,
     #[strum(serialize = "Layer 2 Bytes Received")]
     RespL2Bytes,
+    /// The presentation context IDs, valid only within this pipe for SMB pipes.
+    /// Later pipe records repeat accepted contexts and those whose response was
+    /// not seen; refused contexts and requests are not repeated.
     #[strum(serialize = "Presentation Context ID")]
     ContextId,
     #[strum(serialize = "Abstract Syntax UUID")]
@@ -405,10 +414,14 @@ pub enum DceRpcAttr {
     TransferMajor,
     #[strum(serialize = "Transfer Syntax Minor Version")]
     TransferMinor,
+    /// The presentation context result. 0 means accepted or no response seen;
+    /// in the latter case [`TransferSyntax`](Self::TransferSyntax) is all zeros.
+    /// This also holds over TCP.
     #[strum(serialize = "Presentation Context Result")]
     Acceptance,
     #[strum(serialize = "Provider Rejection Reason")]
     Reason,
+    /// The request context IDs, valid only within this pipe for SMB pipes.
     #[strum(serialize = "Request Context ID")]
     RequestContextId,
     #[strum(serialize = "Request Operation Number")]
@@ -441,6 +454,22 @@ pub enum DceRpcAttr {
     /// the end.
     #[strum(serialize = "Omitted Requests")]
     OmittedRequests,
+    /// The SMB named pipe's name from its open request; it may contain a host
+    /// name. Empty over TCP or when the pipe's open was not seen.
+    #[strum(serialize = "Pipe Name")]
+    Pipe,
+    /// The SMB session that opened the pipe. 0 over TCP.
+    #[strum(serialize = "Session ID")]
+    SessionId,
+    /// The SMB2 file ID as text in the form of [`SmbAttr::Fid`]. All digits are
+    /// 0 over TCP. Any other value identifies a pipe record, even with an empty
+    /// [`Pipe`](Self::Pipe).
+    #[strum(serialize = "File ID")]
+    Fid,
+    /// The SMB server GUID as text in the form of [`SmbAttr::Fid`]. All digits
+    /// are 0 over TCP or when unknown.
+    #[strum(serialize = "Server GUID")]
+    ServerGuid,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -1083,10 +1112,19 @@ pub enum SmbAttr {
     Path,
     #[strum(serialize = "Service")]
     Service,
+    /// The opened file name, or `#` followed by lowercase hexadecimal digits
+    /// when the file was opened by its number instead of a name.
     #[strum(serialize = "Filename")]
     FileName,
+    /// The file length reported by the open. 0 also when the open was not seen;
+    /// [`Status`](Self::Status) and [`CreateAction`](Self::CreateAction) then both
+    /// read as 4294967295.
     #[strum(serialize = "File Size")]
     FileSize,
+    /// The opened resource type. For SMB2 and SMB3, 0 is a disk or unknown,
+    /// 2 is a pipe and 3 is a printer. It is also 0 when the open was not seen;
+    /// [`Status`](Self::Status) and [`CreateAction`](Self::CreateAction) then both
+    /// read as 4294967295.
     #[strum(serialize = "Resource Type")]
     ResourceType,
     /// The file ID as text: the 16 bytes of `fid` in order, as 32 lowercase
@@ -1101,7 +1139,8 @@ pub enum SmbAttr {
     WriteTime,
     #[strum(serialize = "Change Time")]
     ChangeTime,
-    /// The negotiated dialect number, 1 for SMB1. 0 when unknown.
+    /// The negotiated dialect number, 1 for SMB1. 767 (0x02ff) means SMB2 or
+    /// SMB3 with an unknown version; 0 means not even that is known.
     #[strum(serialize = "Dialect")]
     Dialect,
     /// The NT status of the final response to the command that started the record.
@@ -1131,23 +1170,28 @@ pub enum SmbAttr {
     /// An unknown result is not left out: it reads as 4294967295.
     #[strum(serialize = "Create Action")]
     CreateAction,
-    /// The bytes read from the file during this record.
+    /// The bytes read in requests the server answered with success.
     #[strum(serialize = "Bytes Read")]
     ReadBytes,
-    /// The bytes written to the file during this record.
+    /// The bytes written in requests the server answered with success. Blocks
+    /// cloned into the file count; a zeroed range does not.
     #[strum(serialize = "Bytes Written")]
     WriteBytes,
-    /// The new name, if the server accepted a rename. Empty otherwise.
+    /// The last new name of a rename the server accepted, or empty otherwise.
+    /// A hard link requested with replacement of an existing file reads like a rename.
     #[strum(serialize = "New Filename")]
     NewFileName,
     /// Whether the server accepted a request to delete the file.
     #[strum(serialize = "Deleted")]
     Deleted,
-    /// Whether SMB3 encryption hides the content.
+    /// Whether SMB3 encryption or compression covering the command header
+    /// prevents the content from being read.
     #[strum(serialize = "Encrypted")]
     Encrypted,
-    /// Whether this record does not start something new, so that it must not be
-    /// counted as a newly opened file or a new logon.
+    /// Whether this is a later record of an open file, including every record
+    /// whose open was not seen. A file may have several records before it closes.
+    /// In a session setup record, true means not a new successful logon; a refused
+    /// setup is an attempt of its own regardless of this value.
     #[strum(serialize = "Continued")]
     Continued,
     /// The ID of the lost session that this session setup replaces. 0 when unknown.
@@ -1171,6 +1215,39 @@ pub enum SmbAttr {
     /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
     #[strum(serialize = "VLAN")]
     Vlan,
+    /// The lowest file offset written by requests answered with success.
+    /// Appending writes, refused requests and requests without a seen response
+    /// are left out. 18446744073709551615 means none, also for SMB1 or encrypted
+    /// traffic. That value is not omitted, so a greater-than condition matches it.
+    /// When the open was seen, a value below [`FileSize`](Self::FileSize) means
+    /// existing content was overwritten.
+    #[strum(serialize = "Lowest Write Offset")]
+    MinWriteOffset,
+    /// The smallest file length set by requests answered with success. Refused
+    /// requests and requests without a seen response are left out.
+    /// 18446744073709551615 means none, also for SMB1 or encrypted traffic. That
+    /// value is not omitted, so a greater-than condition matches it.
+    #[strum(serialize = "New File Size")]
+    SetFileSize,
+    /// Whether the successful rename in [`NewFileName`](Self::NewFileName) asked
+    /// to replace a file with that name, not whether one existed. Refused
+    /// requests and requests without a seen response are left out. False for
+    /// SMB1 or encrypted traffic.
+    #[strum(serialize = "Replace on Rename")]
+    RenameReplaces,
+    /// The create options requested by the open, as a bit mask. 0 when unknown,
+    /// and in SMB1 or encrypted traffic.
+    #[strum(serialize = "Create Options")]
+    CreateOptions,
+    /// The file attributes reported by the open response, as a bit mask. 0 when
+    /// unknown, and in SMB1 or encrypted traffic.
+    #[strum(serialize = "File Attributes")]
+    FileAttributes,
+    /// The response's `SessionFlags` for session setup, or its `ShareFlags` for
+    /// tree connect, as [`Command`](Self::Command) distinguishes. 0 for every
+    /// other record, SMB1 or encrypted traffic; 0 is also a real flag value.
+    #[strum(serialize = "Server Flags")]
+    ServerFlags,
 }
 
 #[derive(Debug, EnumString, PartialEq, EnumIter, Display)]
@@ -3935,6 +4012,12 @@ mod tests {
             "Input Port",
             "Channel VLAN",
             "VLAN",
+            "Lowest Write Offset",
+            "New File Size",
+            "Replace on Rename",
+            "Create Options",
+            "File Attributes",
+            "Server Flags",
         ]);
         assert_display_names::<DceRpcAttr>(&[
             "Source IP",
@@ -3963,6 +4046,10 @@ mod tests {
             "VLAN",
             "Omitted Presentation Contexts",
             "Omitted Requests",
+            "Pipe Name",
+            "Session ID",
+            "File ID",
+            "Server GUID",
         ]);
         assert_display_names::<MqttAttr>(&[
             "Source IP",
@@ -4166,6 +4253,116 @@ mod tests {
                 RawEventAttrKind::from_kind_and_attr_name(&kind, name).is_err(),
                 "{kind:?} accepted {name:?}"
             );
+        }
+    }
+
+    #[test]
+    fn new_smb_names_resolve_to_their_own_variants() {
+        for (name, expected) in [
+            ("Lowest Write Offset", SmbAttr::MinWriteOffset),
+            ("New File Size", SmbAttr::SetFileSize),
+            ("Replace on Rename", SmbAttr::RenameReplaces),
+            ("Create Options", SmbAttr::CreateOptions),
+            ("File Attributes", SmbAttr::FileAttributes),
+            ("Server Flags", SmbAttr::ServerFlags),
+        ] {
+            assert_eq!(
+                RawEventAttrKind::from_kind_and_attr_name(&RawEventKind::Smb, name).ok(),
+                Some(RawEventAttrKind::Smb(expected)),
+                "{name} did not resolve to its SMB variant"
+            );
+        }
+    }
+
+    #[test]
+    fn shared_smb_and_dce_rpc_names_resolve_to_their_own_variants() {
+        for (kind, name, expected) in [
+            (
+                RawEventKind::DceRpc,
+                "Pipe Name",
+                RawEventAttrKind::DceRpc(DceRpcAttr::Pipe),
+            ),
+            (
+                RawEventKind::PipeEvent,
+                "Pipe Name",
+                RawEventAttrKind::PipeEvent(PipeEventAttr::PipeName),
+            ),
+            (
+                RawEventKind::Smb,
+                "Session ID",
+                RawEventAttrKind::Smb(SmbAttr::SessionId),
+            ),
+            (
+                RawEventKind::DceRpc,
+                "Session ID",
+                RawEventAttrKind::DceRpc(DceRpcAttr::SessionId),
+            ),
+            (
+                RawEventKind::Smb,
+                "Server GUID",
+                RawEventAttrKind::Smb(SmbAttr::ServerGuid),
+            ),
+            (
+                RawEventKind::DceRpc,
+                "Server GUID",
+                RawEventAttrKind::DceRpc(DceRpcAttr::ServerGuid),
+            ),
+            (
+                RawEventKind::Smb,
+                "File ID",
+                RawEventAttrKind::Smb(SmbAttr::Fid),
+            ),
+            (
+                RawEventKind::DceRpc,
+                "File ID",
+                RawEventAttrKind::DceRpc(DceRpcAttr::Fid),
+            ),
+            (
+                RawEventKind::Ftp,
+                "File ID",
+                RawEventAttrKind::Ftp(FtpAttr::FileId),
+            ),
+        ] {
+            assert_eq!(
+                RawEventAttrKind::from_kind_and_attr_name(&kind, name).ok(),
+                Some(expected),
+                "{kind:?} parsed the shared {name:?} name wrongly"
+            );
+        }
+    }
+
+    #[test]
+    fn new_smb_and_dce_rpc_names_are_refused_by_every_other_kind() {
+        for name in [
+            "Lowest Write Offset",
+            "New File Size",
+            "Replace on Rename",
+            "Create Options",
+            "File Attributes",
+            "Server Flags",
+            "Pipe Name",
+            "Session ID",
+            "File ID",
+            "Server GUID",
+        ] {
+            for kind in all_kinds() {
+                let accepted = match name {
+                    "Pipe Name" => matches!(&kind, RawEventKind::DceRpc | RawEventKind::PipeEvent),
+                    "File ID" => matches!(
+                        &kind,
+                        RawEventKind::Smb | RawEventKind::DceRpc | RawEventKind::Ftp
+                    ),
+                    "Session ID" | "Server GUID" => {
+                        matches!(&kind, RawEventKind::Smb | RawEventKind::DceRpc)
+                    }
+                    _ => matches!(&kind, RawEventKind::Smb),
+                };
+                assert_eq!(
+                    RawEventAttrKind::from_kind_and_attr_name(&kind, name).is_ok(),
+                    accepted,
+                    "{kind:?} accepted or refused {name:?} incorrectly"
+                );
+            }
         }
     }
 
@@ -5310,7 +5507,13 @@ mod tests {
             encrypted => Encrypted,
             continued => Continued,
             previous_session_id => PreviousSessionId,
-            server_guid => ServerGuid;
+            server_guid => ServerGuid,
+            min_write_offset => MinWriteOffset,
+            set_file_size => SetFileSize,
+            rename_replaces => RenameReplaces,
+            create_options => CreateOptions,
+            file_attributes => FileAttributes,
+            server_flags => ServerFlags;
             nested: origin: CaptureOrigin {
                 input_port => InputPort,
                 channel_vlan => ChannelVlan,
@@ -5390,6 +5593,10 @@ mod tests {
                 request: _,
                 omitted_contexts: _,
                 omitted_requests: _,
+                pipe: _,
+                session_id: _,
+                fid: _,
+                server_guid: _,
                 origin: _,
             } = body;
         };
@@ -5437,6 +5644,10 @@ mod tests {
             DceRpcAttr::InputPort,
             DceRpcAttr::ChannelVlan,
             DceRpcAttr::Vlan,
+            DceRpcAttr::Pipe,
+            DceRpcAttr::SessionId,
+            DceRpcAttr::Fid,
+            DceRpcAttr::ServerGuid,
         ]);
     }
 }
