@@ -1170,11 +1170,12 @@ pub enum SmbAttr {
     /// An unknown result is not left out: it reads as 4294967295.
     #[strum(serialize = "Create Action")]
     CreateAction,
-    /// The bytes read in requests the server answered with success.
+    /// The bytes read during this record in requests the server answered with
+    /// success.
     #[strum(serialize = "Bytes Read")]
     ReadBytes,
-    /// The bytes written in requests the server answered with success. Blocks
-    /// cloned into the file count; a zeroed range does not.
+    /// The bytes written during this record in requests the server answered
+    /// with success. Blocks cloned into the file count; a zeroed range does not.
     #[strum(serialize = "Bytes Written")]
     WriteBytes,
     /// The last new name of a rename the server accepted, or empty otherwise.
@@ -1215,7 +1216,8 @@ pub enum SmbAttr {
     /// Has no value when it is `None`: an untagged event must not read as VLAN 0.
     #[strum(serialize = "VLAN")]
     Vlan,
-    /// The lowest file offset written by requests answered with success.
+    /// The lowest file offset written during this record by requests answered
+    /// with success.
     /// Appending writes, refused requests and requests without a seen response
     /// are left out. 18446744073709551615 means none, also for SMB1 or encrypted
     /// traffic. That value is not omitted, so a greater-than condition matches it.
@@ -1223,8 +1225,9 @@ pub enum SmbAttr {
     /// existing content was overwritten.
     #[strum(serialize = "Lowest Write Offset")]
     MinWriteOffset,
-    /// The smallest file length set by requests answered with success. Refused
-    /// requests and requests without a seen response are left out.
+    /// The smallest file length set during this record by requests answered
+    /// with success. Refused requests and requests without a seen response
+    /// are left out.
     /// 18446744073709551615 means none, also for SMB1 or encrypted traffic. That
     /// value is not omitted, so a greater-than condition matches it.
     #[strum(serialize = "New File Size")]
